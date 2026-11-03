@@ -5,16 +5,24 @@ import { ScheduleReviewModal } from './modals/ScheduleReviewModal';
 import { BatchScheduleModal } from './modals/BatchScheduleModal';
 
 const INNERLEVEL_ICON_SVG = `
-<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
   <g style="stroke: none; shape-rendering: crispEdges;" stroke="none">
-    <!-- Peak Silhouette & Base Outline (uses currentColor to match theme and hover) -->
-    <path fill="currentColor" stroke="none" d="M7 1h1v1h-1Z M6 2h1v1h-1Z M8 2h1v1h-1Z M5 3h1v1h-1Z M9 3h1v1h-1Z M4 4h1v1h-1Z M10 4h1v1h-1Z M3 5h1v1h-1Z M11 5h1v1h-1Z M2 6h1v1h-1Z M12 6h1v1h-1Z M1 7h1v1h-1Z M13 7h1v1h-1Z M1 8h1v1h-1Z M14 8h1v1h-1Z M0 9h1v1h-1Z M14 9h2v1h-2Z M0 10h1v4h-1Z M15 10h1v4h-1Z M0 14h16v1h-16Z" />
-    <!-- Snowy Peak Summit & Ridge -->
-    <path fill="#FFFFFF" stroke="none" d="M7 2h1v1h-1Z M6 3h3v1h-3Z M5 4h5v1h-5Z M4 5h7v1h-7Z M3 6h9v1h-9Z M4 7h7v1h-7Z M6 8h5v1h-5Z M7 9h3v1h-3Z M8 10h1v4h-1Z" />
-    <!-- Left Slope (Light Cozy Emerald) -->
-    <path fill="#34D399" stroke="none" d="M2 7h2v1h-2Z M2 8h4v1h-4Z M1 9h6v1h-6Z M1 10h7v4h-7Z" />
-    <!-- Right Slope (Deep Forest Emerald) -->
-    <path fill="#047857" stroke="none" d="M11 7h2v1h-2Z M11 8h3v1h-3Z M10 9h4v1h-4Z M9 10h6v4h-6Z" />
+    <!-- Peak Silhouette & Base Outline -->
+    <path fill="#0F172A" stroke="none" d="M4 1h4v1h-4Z M9 1h2v1h-2Z M3 2h1v1h-1Z M11 2h1v1h-1Z M3 3h1v1h-1Z M12 3h1v1h-1Z M3 4h1v1h-1Z M13 4h1v1h-1Z M3 5h1v1h-1Z M13 5h1v1h-1Z M3 6h1v1h-1Z M14 6h1v1h-1Z M3 7h1v1h-1Z M14 7h1v1h-1Z M2 8h1v1h-1Z M14 8h1v1h-1Z M2 9h1v1h-1Z M14 9h1v1h-1Z M1 10h1v1h-1Z M15 10h1v1h-1Z M1 11h1v1h-1Z M15 11h1v1h-1Z M0 12h1v1h-1Z M15 12h1v1h-1Z M0 13h1v1h-1Z M15 13h1v1h-1Z M0 14h16v1h-16Z" />
+    <!-- Summit Arête & Lit Limestone (Picu Urriellu / Naranjo de Bulnes) -->
+    <path fill="#F1F5F9" stroke="none" d="M4 2h1v1h-1Z M4 3h1v1h-1Z M4 4h1v1h-1Z M4 5h1v1h-1Z M4 6h1v1h-1Z M4 7h1v1h-1Z M3 8h2v1h-2Z M3 9h2v1h-2Z M2 10h3v1h-3Z M2 11h2v1h-2Z M1 12h2v1h-2Z" />
+    <!-- Silver Mountain Limestone (Picos de Europa) -->
+    <path fill="#CBD5E1" stroke="none" d="M5 2h2v1h-2Z M5 3h2v1h-2Z M5 4h2v1h-2Z M5 5h2v1h-2Z M5 6h2v1h-2Z M5 7h2v1h-2Z M5 8h2v1h-2Z M5 9h2v1h-2Z M5 10h2v1h-2Z M4 11h3v1h-3Z M3 12h4v1h-4Z" />
+    <!-- Natural Warm Ochre Patina (Weathered Limestone) -->
+    <path fill="#D4AF87" stroke="none" d="M7 2h1v1h-1Z M7 3h1v1h-1Z M7 4h1v1h-1Z M7 5h1v1h-1Z M7 6h2v1h-2Z M7 7h2v1h-2Z M7 8h2v1h-2Z M7 9h2v1h-2Z M7 10h3v1h-3Z M7 11h3v1h-3Z M7 12h3v1h-3Z" />
+    <!-- Limestone Shadow -->
+    <path fill="#64748B" stroke="none" d="M8 2h1v1h-1Z M8 3h1v1h-1Z M8 4h2v1h-2Z M8 5h2v1h-2Z M9 6h2v1h-2Z M9 7h2v1h-2Z M9 8h3v1h-3Z M9 9h3v1h-3Z M10 10h3v1h-3Z M10 11h3v1h-3Z M10 12h3v1h-3Z" />
+    <!-- Deep Shadow & East Face Gullies -->
+    <path fill="#475569" stroke="none" d="M9 2h2v1h-2Z M9 3h3v1h-3Z M10 4h3v1h-3Z M10 5h3v1h-3Z M11 6h3v1h-3Z M11 7h3v1h-3Z M12 8h2v1h-2Z M12 9h2v1h-2Z M13 10h2v1h-2Z M13 11h2v1h-2Z M13 12h2v1h-2Z M12 13h3v1h-3Z" />
+    <!-- Alpine Meadow (Vega de Urriellu) -->
+    <path fill="#4D7C0F" stroke="none" d="M1 13h7v1h-7Z" />
+    <!-- Limestone Scree (Pedriza de base) -->
+    <path fill="#94A3B8" stroke="none" d="M8 13h4v1h-4Z" />
   </g>
 </svg>
 `;

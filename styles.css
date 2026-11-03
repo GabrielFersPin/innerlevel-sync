@@ -1,5 +1,14 @@
 /* InnerLevel Sync - Modal & UI Styles */
 
+.innerlevel-sync-ribbon-icon svg {
+  shape-rendering: crispEdges;
+}
+
+.innerlevel-sync-ribbon-icon:hover {
+  transform: scale(1.08);
+  transition: transform 0.15s ease-in-out;
+}
+
 .innerlevel-modal-desc {
   margin-bottom: 18px;
 }
