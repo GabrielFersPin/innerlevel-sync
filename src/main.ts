@@ -33,8 +33,6 @@ export const OFFICIAL_INNERLEVEL_SUPABASE_URL = 'https://gmhrfgxiylwyxodeawrt.su
 export const OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY = 'sb_publishable_4EhRo3C87utDeeq9eZFFPA_kA5bd0jz';
 
 export interface InnerLevelSettings {
-  supabaseUrl: string;
-  supabaseAnonKey: string;
   email: string;
   password: string;
   defaultDuration: number;
@@ -45,12 +43,12 @@ export interface InnerLevelSettings {
   language: Language;
   defaultNoteType: string;
   folderFallbackAsArea: boolean;
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
   dashboardPath?: string;
 }
 
 const DEFAULT_SETTINGS: InnerLevelSettings = {
-  supabaseUrl: OFFICIAL_INNERLEVEL_SUPABASE_URL,
-  supabaseAnonKey: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
   email: '',
   password: '',
   defaultDuration: 0.5,
@@ -354,13 +352,7 @@ export default class InnerLevelSyncPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const stored = ((await this.loadData()) as Record<string, unknown> | null) || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, stored, { password: '' });
-    if (!this.settings.supabaseUrl) {
-      this.settings.supabaseUrl = OFFICIAL_INNERLEVEL_SUPABASE_URL;
-    }
-    if (!this.settings.supabaseAnonKey) {
-      this.settings.supabaseAnonKey = OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-    }
-    const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
+    const currentAuthKey = authStorageKey(OFFICIAL_INNERLEVEL_SUPABASE_URL);
     const cleaned: Record<string, unknown> = {};
     for (const key of Object.keys(stored)) {
       if (!key.startsWith('sb_') || key === currentAuthKey) {
@@ -373,7 +365,7 @@ export default class InnerLevelSyncPlugin extends Plugin {
   async saveSettings(): Promise<void> {
     this.client = null;
     const stored = ((await this.loadData()) as Record<string, unknown> | null) || {};
-    const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
+    const currentAuthKey = authStorageKey(OFFICIAL_INNERLEVEL_SUPABASE_URL);
     const authData: Record<string, unknown> = {};
     for (const key of Object.keys(stored)) {
       if (!key.startsWith('sb_') || key === currentAuthKey) {
@@ -384,9 +376,6 @@ export default class InnerLevelSyncPlugin extends Plugin {
   }
 
   private async getClient(): Promise<SupabaseClient> {
-    const url = this.settings.supabaseUrl || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-    const anonKey = this.settings.supabaseAnonKey || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-    if (!url || !anonKey) throw new Error('No se ha podido configurar la conexión con InnerLevel.');
     if (!this.client) {
       const storage = {
         getItem: async (key: string): Promise<string | null> => {
@@ -405,7 +394,7 @@ export default class InnerLevelSyncPlugin extends Plugin {
           await this.saveData(data);
         },
       };
-      this.client = createClient(url, anonKey, {
+      this.client = createClient(OFFICIAL_INNERLEVEL_SUPABASE_URL, OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY, {
         auth: {
           storage,
           persistSession: true,
@@ -698,31 +687,6 @@ class InnerLevelSettingTab extends PluginSettingTab {
             desc: t.settingConnectionDesc,
             action: () => { void this.plugin.testConnection(); },
           },
-          {
-            type: 'page',
-            name: t.settingAdvancedServer,
-            desc: t.settingAdvancedServerDesc,
-            items: [
-              {
-                name: t.settingSupabaseUrl,
-                desc: t.settingSupabaseUrlDesc,
-                control: {
-                  type: 'text',
-                  key: 'supabaseUrl',
-                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_URL,
-                },
-              },
-              {
-                name: t.settingSupabaseAnonKey,
-                desc: t.settingSupabaseAnonKeyDesc,
-                control: {
-                  type: 'text',
-                  key: 'supabaseAnonKey',
-                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
-                },
-              },
-            ],
-          },
         ],
       },
       {
@@ -790,28 +754,12 @@ class InnerLevelSettingTab extends PluginSettingTab {
 
   getControlValue(key: string): unknown {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
-    if (key === 'supabaseUrl') {
-      const val = this.plugin.settings.supabaseUrl;
-      return (!val || val === OFFICIAL_INNERLEVEL_SUPABASE_URL) ? '' : val;
-    }
-    if (key === 'supabaseAnonKey') {
-      const val = this.plugin.settings.supabaseAnonKey;
-      return (!val || val === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY) ? '' : val;
-    }
     return this.plugin.settings[key];
   }
 
   async setControlValue(key: string, value: unknown): Promise<void> {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
     switch (key) {
-      case 'supabaseUrl':
-        if (typeof value !== 'string') throw new TypeError(`Invalid value for ${key}`);
-        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-        break;
-      case 'supabaseAnonKey':
-        if (typeof value !== 'string') throw new TypeError(`Invalid value for ${key}`);
-        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-        break;
       case 'email':
       case 'password':
       case 'defaultNoteType':
@@ -924,37 +872,6 @@ class InnerLevelSettingTab extends PluginSettingTab {
         .onClick(() => this.plugin.testConnection())
       );
 
-    // Advanced Server Settings (Collapsible)
-    const advancedDetails = containerEl.createEl('details', { cls: 'innerlevel-advanced-details' });
-    advancedDetails.createEl('summary', { text: t.settingAdvancedServer, cls: 'innerlevel-advanced-summary' });
-    advancedDetails.createEl('p', { text: t.settingAdvancedServerDesc, cls: 'setting-item-description' });
-
-    new Setting(advancedDetails)
-      .setName(t.settingSupabaseUrl)
-      .setDesc(t.settingSupabaseUrlDesc)
-      .addText(text => {
-        text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_URL);
-        const isDefault = !this.plugin.settings.supabaseUrl || this.plugin.settings.supabaseUrl === OFFICIAL_INNERLEVEL_SUPABASE_URL;
-        text.setValue(isDefault ? '' : this.plugin.settings.supabaseUrl);
-        text.onChange(async value => {
-          this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-          await this.plugin.saveSettings();
-        });
-      });
-
-    new Setting(advancedDetails)
-      .setName(t.settingSupabaseAnonKey)
-      .setDesc(t.settingSupabaseAnonKeyDesc)
-      .addText(text => {
-        text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY);
-        const isDefault = !this.plugin.settings.supabaseAnonKey || this.plugin.settings.supabaseAnonKey === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-        text.setValue(isDefault ? '' : this.plugin.settings.supabaseAnonKey);
-        text.onChange(async value => {
-          this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-          await this.plugin.saveSettings();
-        });
-      });
-
     // --- 2. Sync & Automation ---
     new Setting(containerEl).setName(t.settingHeadingSync).setHeading();
 
@@ -1032,7 +949,7 @@ class InnerLevelSettingTab extends PluginSettingTab {
 }
 
 const SETTING_KEYS = [
-  'supabaseUrl', 'supabaseAnonKey', 'email', 'password', 'defaultDuration',
+  'email', 'password', 'defaultDuration',
   'defaultEnergyCost', 'autoSyncToday', 'syncMode',
   'language', 'defaultNoteType', 'folderFallbackAsArea',
 ] as const;

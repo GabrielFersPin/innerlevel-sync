@@ -89,12 +89,6 @@ export interface TranslationDict {
   settingPassword: string;
   settingPasswordDesc: string;
   settingPasswordToggle: string;
-  settingAdvancedServer: string;
-  settingAdvancedServerDesc: string;
-  settingSupabaseUrl: string;
-  settingSupabaseUrlDesc: string;
-  settingSupabaseAnonKey: string;
-  settingSupabaseAnonKeyDesc: string;
   settingLanguage: string;
   settingLanguageDesc: string;
   settingLanguageAuto: string;
@@ -196,12 +190,6 @@ export const en: TranslationDict = {
   settingPassword: "Password",
   settingPasswordDesc: "Your InnerLevel account password used to authenticate",
   settingPasswordToggle: "Toggle password visibility",
-  settingAdvancedServer: "Advanced Server Settings",
-  settingAdvancedServerDesc: "InnerLevel cloud servers are used by default. Only change these if self-hosting.",
-  settingSupabaseUrl: "Custom Supabase URL",
-  settingSupabaseUrlDesc: "Overrides default InnerLevel backend URL",
-  settingSupabaseAnonKey: "Custom Supabase Anon Key",
-  settingSupabaseAnonKeyDesc: "Overrides default InnerLevel public client key",
   settingLanguage: "Plugin Language",
   settingLanguageDesc: "Choose UI language or follow Obsidian's language",
   settingLanguageAuto: "Auto (Follow Obsidian)",
@@ -303,12 +291,6 @@ export const es: TranslationDict = {
   settingPassword: "Contraseña",
   settingPasswordDesc: "Contraseña de tu cuenta para autenticar la sincronización",
   settingPasswordToggle: "Mostrar u ocultar contraseña",
-  settingAdvancedServer: "Configuración Avanzada de Servidor",
-  settingAdvancedServerDesc: "Por defecto se utiliza el servidor oficial de InnerLevel. Modifica esto solo si usas un servidor propio.",
-  settingSupabaseUrl: "URL de Supabase personalizada",
-  settingSupabaseUrlDesc: "Sobrescribe la URL oficial del backend de InnerLevel",
-  settingSupabaseAnonKey: "Anon Key de Supabase personalizada",
-  settingSupabaseAnonKeyDesc: "Sobrescribe la clave pública oficial del cliente de InnerLevel",
   settingLanguage: "Idioma del Plugin",
   settingLanguageDesc: "Elige el idioma de la interfaz o sigue el idioma de Obsidian",
   settingLanguageAuto: "Automático (Idioma de Obsidian)",

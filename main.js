@@ -20861,12 +20861,6 @@ var en = {
   settingPassword: "Password",
   settingPasswordDesc: "Your InnerLevel account password used to authenticate",
   settingPasswordToggle: "Toggle password visibility",
-  settingAdvancedServer: "Advanced Server Settings",
-  settingAdvancedServerDesc: "InnerLevel cloud servers are used by default. Only change these if self-hosting.",
-  settingSupabaseUrl: "Custom Supabase URL",
-  settingSupabaseUrlDesc: "Overrides default InnerLevel backend URL",
-  settingSupabaseAnonKey: "Custom Supabase Anon Key",
-  settingSupabaseAnonKeyDesc: "Overrides default InnerLevel public client key",
   settingLanguage: "Plugin Language",
   settingLanguageDesc: "Choose UI language or follow Obsidian's language",
   settingLanguageAuto: "Auto (Follow Obsidian)",
@@ -20959,12 +20953,6 @@ var es = {
   settingPassword: "Contrase\xF1a",
   settingPasswordDesc: "Contrase\xF1a de tu cuenta para autenticar la sincronizaci\xF3n",
   settingPasswordToggle: "Mostrar u ocultar contrase\xF1a",
-  settingAdvancedServer: "Configuraci\xF3n Avanzada de Servidor",
-  settingAdvancedServerDesc: "Por defecto se utiliza el servidor oficial de InnerLevel. Modifica esto solo si usas un servidor propio.",
-  settingSupabaseUrl: "URL de Supabase personalizada",
-  settingSupabaseUrlDesc: "Sobrescribe la URL oficial del backend de InnerLevel",
-  settingSupabaseAnonKey: "Anon Key de Supabase personalizada",
-  settingSupabaseAnonKeyDesc: "Sobrescribe la clave p\xFAblica oficial del cliente de InnerLevel",
   settingLanguage: "Idioma del Plugin",
   settingLanguageDesc: "Elige el idioma de la interfaz o sigue el idioma de Obsidian",
   settingLanguageAuto: "Autom\xE1tico (Idioma de Obsidian)",
@@ -21365,8 +21353,6 @@ var INNERLEVEL_ICON_SVG = `
 var OFFICIAL_INNERLEVEL_SUPABASE_URL = "https://gmhrfgxiylwyxodeawrt.supabase.co";
 var OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY = "sb_publishable_4EhRo3C87utDeeq9eZFFPA_kA5bd0jz";
 var DEFAULT_SETTINGS = {
-  supabaseUrl: OFFICIAL_INNERLEVEL_SUPABASE_URL,
-  supabaseAnonKey: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
   email: "",
   password: "",
   defaultDuration: 0.5,
@@ -21605,13 +21591,7 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
   async loadSettings() {
     const stored = await this.loadData() || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, stored, { password: "" });
-    if (!this.settings.supabaseUrl) {
-      this.settings.supabaseUrl = OFFICIAL_INNERLEVEL_SUPABASE_URL;
-    }
-    if (!this.settings.supabaseAnonKey) {
-      this.settings.supabaseAnonKey = OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-    }
-    const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
+    const currentAuthKey = authStorageKey(OFFICIAL_INNERLEVEL_SUPABASE_URL);
     const cleaned = {};
     for (const key of Object.keys(stored)) {
       if (!key.startsWith("sb_") || key === currentAuthKey) {
@@ -21623,7 +21603,7 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
   async saveSettings() {
     this.client = null;
     const stored = await this.loadData() || {};
-    const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
+    const currentAuthKey = authStorageKey(OFFICIAL_INNERLEVEL_SUPABASE_URL);
     const authData = {};
     for (const key of Object.keys(stored)) {
       if (!key.startsWith("sb_") || key === currentAuthKey) {
@@ -21633,9 +21613,6 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
     await this.saveData({ ...authData, ...this.settings, password: "" });
   }
   async getClient() {
-    const url = this.settings.supabaseUrl || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-    const anonKey = this.settings.supabaseAnonKey || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-    if (!url || !anonKey) throw new Error("No se ha podido configurar la conexi\xF3n con InnerLevel.");
     if (!this.client) {
       const storage = {
         getItem: async (key) => {
@@ -21654,7 +21631,7 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
           await this.saveData(data);
         }
       };
-      this.client = createClient(url, anonKey, {
+      this.client = createClient(OFFICIAL_INNERLEVEL_SUPABASE_URL, OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY, {
         auth: {
           storage,
           persistSession: true,
@@ -21915,31 +21892,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
             action: () => {
               void this.plugin.testConnection();
             }
-          },
-          {
-            type: "page",
-            name: t.settingAdvancedServer,
-            desc: t.settingAdvancedServerDesc,
-            items: [
-              {
-                name: t.settingSupabaseUrl,
-                desc: t.settingSupabaseUrlDesc,
-                control: {
-                  type: "text",
-                  key: "supabaseUrl",
-                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_URL
-                }
-              },
-              {
-                name: t.settingSupabaseAnonKey,
-                desc: t.settingSupabaseAnonKeyDesc,
-                control: {
-                  type: "text",
-                  key: "supabaseAnonKey",
-                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY
-                }
-              }
-            ]
           }
         ]
       },
@@ -22007,27 +21959,11 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
   }
   getControlValue(key) {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
-    if (key === "supabaseUrl") {
-      const val = this.plugin.settings.supabaseUrl;
-      return !val || val === OFFICIAL_INNERLEVEL_SUPABASE_URL ? "" : val;
-    }
-    if (key === "supabaseAnonKey") {
-      const val = this.plugin.settings.supabaseAnonKey;
-      return !val || val === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY ? "" : val;
-    }
     return this.plugin.settings[key];
   }
   async setControlValue(key, value) {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
     switch (key) {
-      case "supabaseUrl":
-        if (typeof value !== "string") throw new TypeError(`Invalid value for ${key}`);
-        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-        break;
-      case "supabaseAnonKey":
-        if (typeof value !== "string") throw new TypeError(`Invalid value for ${key}`);
-        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-        break;
       case "email":
       case "password":
       case "defaultNoteType":
@@ -22107,27 +22043,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
     new import_obsidian3.Setting(containerEl).setName(t.settingConnectionBtn).setDesc(t.settingConnectionDesc).addButton(
       (button) => button.setButtonText(t.settingConnectionBtn).setCta().onClick(() => this.plugin.testConnection())
     );
-    const advancedDetails = containerEl.createEl("details", { cls: "innerlevel-advanced-details" });
-    advancedDetails.createEl("summary", { text: t.settingAdvancedServer, cls: "innerlevel-advanced-summary" });
-    advancedDetails.createEl("p", { text: t.settingAdvancedServerDesc, cls: "setting-item-description" });
-    new import_obsidian3.Setting(advancedDetails).setName(t.settingSupabaseUrl).setDesc(t.settingSupabaseUrlDesc).addText((text) => {
-      text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_URL);
-      const isDefault = !this.plugin.settings.supabaseUrl || this.plugin.settings.supabaseUrl === OFFICIAL_INNERLEVEL_SUPABASE_URL;
-      text.setValue(isDefault ? "" : this.plugin.settings.supabaseUrl);
-      text.onChange(async (value) => {
-        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
-        await this.plugin.saveSettings();
-      });
-    });
-    new import_obsidian3.Setting(advancedDetails).setName(t.settingSupabaseAnonKey).setDesc(t.settingSupabaseAnonKeyDesc).addText((text) => {
-      text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY);
-      const isDefault = !this.plugin.settings.supabaseAnonKey || this.plugin.settings.supabaseAnonKey === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-      text.setValue(isDefault ? "" : this.plugin.settings.supabaseAnonKey);
-      text.onChange(async (value) => {
-        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
-        await this.plugin.saveSettings();
-      });
-    });
     new import_obsidian3.Setting(containerEl).setName(t.settingHeadingSync).setHeading();
     new import_obsidian3.Setting(containerEl).setName(t.settingSyncMode).setDesc(t.settingSyncModeDesc).addDropdown(
       (dropdown) => dropdown.addOption("area", t.settingSyncModeArea).addOption("individual", t.settingSyncModeIndividual).setValue(this.plugin.settings.syncMode || "area").onChange(async (value) => {
@@ -22165,8 +22080,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
   }
 };
 var SETTING_KEYS = [
-  "supabaseUrl",
-  "supabaseAnonKey",
   "email",
   "password",
   "defaultDuration",
