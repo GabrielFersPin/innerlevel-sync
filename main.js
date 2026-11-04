@@ -19,6 +19,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 // src/main.ts
 var main_exports = {};
 __export(main_exports, {
+  OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY: () => OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
+  OFFICIAL_INNERLEVEL_SUPABASE_URL: () => OFFICIAL_INNERLEVEL_SUPABASE_URL,
   default: () => InnerLevelSyncPlugin
 });
 module.exports = __toCommonJS(main_exports);
@@ -20851,7 +20853,21 @@ var en = {
   noticeCaptured: (filename) => `InnerLevel: Captured "${filename}"`,
   noticeConnectionOk: "InnerLevel: Connection successful",
   settingHeadingConfig: "Configuration",
+  settingHeadingAccount: "InnerLevel Account",
+  settingHeadingSync: "Sync & Automation",
   settingHeadingDefaults: "Review Defaults",
+  settingEmail: "Email",
+  settingEmailDesc: "Your registered InnerLevel account email",
+  settingPassword: "Password",
+  settingPasswordDesc: "Your InnerLevel account password used to authenticate",
+  settingDashboardPath: "Dashboard Path",
+  settingDashboardPathDesc: "Path to your study dashboard note in this vault",
+  settingAdvancedServer: "Advanced Server Settings",
+  settingAdvancedServerDesc: "InnerLevel cloud servers are used by default. Only change these if self-hosting.",
+  settingSupabaseUrl: "Custom Supabase URL",
+  settingSupabaseUrlDesc: "Overrides default InnerLevel backend URL",
+  settingSupabaseAnonKey: "Custom Supabase Anon Key",
+  settingSupabaseAnonKeyDesc: "Overrides default InnerLevel public client key",
   settingLanguage: "Plugin Language",
   settingLanguageDesc: "Choose UI language or follow Obsidian's language",
   settingLanguageAuto: "Auto (Follow Obsidian)",
@@ -20936,7 +20952,21 @@ var es = {
   noticeCaptured: (filename) => `InnerLevel: Capturada "${filename}"`,
   noticeConnectionOk: "InnerLevel: Conexi\xF3n correcta",
   settingHeadingConfig: "Configuraci\xF3n",
+  settingHeadingAccount: "Cuenta de InnerLevel",
+  settingHeadingSync: "Sincronizaci\xF3n y Automatizaci\xF3n",
   settingHeadingDefaults: "Valores por Defecto de Repaso",
+  settingEmail: "Correo Electr\xF3nico",
+  settingEmailDesc: "El correo electr\xF3nico de tu cuenta registrada en InnerLevel",
+  settingPassword: "Contrase\xF1a",
+  settingPasswordDesc: "Contrase\xF1a de tu cuenta para autenticar la sincronizaci\xF3n",
+  settingDashboardPath: "Ruta del Dashboard",
+  settingDashboardPathDesc: "Ruta de la nota del dashboard de estudio en esta b\xF3veda",
+  settingAdvancedServer: "Configuraci\xF3n Avanzada de Servidor",
+  settingAdvancedServerDesc: "Por defecto se utiliza el servidor oficial de InnerLevel. Modifica esto solo si usas un servidor propio.",
+  settingSupabaseUrl: "URL de Supabase personalizada",
+  settingSupabaseUrlDesc: "Sobrescribe la URL oficial del backend de InnerLevel",
+  settingSupabaseAnonKey: "Anon Key de Supabase personalizada",
+  settingSupabaseAnonKeyDesc: "Sobrescribe la clave p\xFAblica oficial del cliente de InnerLevel",
   settingLanguage: "Idioma del Plugin",
   settingLanguageDesc: "Elige el idioma de la interfaz o sigue el idioma de Obsidian",
   settingLanguageAuto: "Autom\xE1tico (Idioma de Obsidian)",
@@ -21334,9 +21364,11 @@ var INNERLEVEL_ICON_SVG = `
   </g>
 </svg>
 `;
+var OFFICIAL_INNERLEVEL_SUPABASE_URL = "https://gmhrfgxiylwyxodeawrt.supabase.co";
+var OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY = "sb_publishable_4EhRo3C87utDeeq9eZFFPA_kA5bd0jz";
 var DEFAULT_SETTINGS = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: OFFICIAL_INNERLEVEL_SUPABASE_URL,
+  supabaseAnonKey: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
   email: "",
   password: "",
   defaultDuration: 0.5,
@@ -21576,6 +21608,12 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
   async loadSettings() {
     const stored = await this.loadData() || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, stored, { password: "" });
+    if (!this.settings.supabaseUrl) {
+      this.settings.supabaseUrl = OFFICIAL_INNERLEVEL_SUPABASE_URL;
+    }
+    if (!this.settings.supabaseAnonKey) {
+      this.settings.supabaseAnonKey = OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+    }
     const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
     const cleaned = {};
     for (const key of Object.keys(stored)) {
@@ -21598,7 +21636,9 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
     await this.saveData({ ...authData, ...this.settings, password: "" });
   }
   async getClient() {
-    if (!this.settings.supabaseUrl || !this.settings.supabaseAnonKey) throw new Error("Configura Supabase URL y anon key en los ajustes del plugin.");
+    const url = this.settings.supabaseUrl || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+    const anonKey = this.settings.supabaseAnonKey || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) throw new Error("No se ha podido configurar la conexi\xF3n con InnerLevel.");
     if (!this.client) {
       const storage = {
         getItem: async (key) => {
@@ -21617,7 +21657,7 @@ var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
           await this.saveData(data);
         }
       };
-      this.client = createClient(this.settings.supabaseUrl, this.settings.supabaseAnonKey, {
+      this.client = createClient(url, anonKey, {
         auth: {
           storage,
           persistSession: true,
@@ -21837,51 +21877,84 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
     this.plugin = plugin;
   }
   getSettingDefinitions() {
+    const t = this.plugin.t;
     return [
       {
         type: "group",
-        heading: "Configuration",
+        heading: t.settingHeadingAccount,
         items: [
-          { name: "Supabase URL", control: { type: "text", key: "supabaseUrl" } },
-          { name: "Supabase anon key", control: { type: "text", key: "supabaseAnonKey" } },
-          { name: "Email", control: { type: "text", key: "email" } },
-          { name: "Password", control: { type: "text", key: "password" } },
-          { name: "Dashboard path", control: { type: "text", key: "dashboardPath" } },
+          { name: t.settingEmail, desc: t.settingEmailDesc, control: { type: "text", key: "email" } },
+          { name: t.settingPassword, desc: t.settingPasswordDesc, control: { type: "text", key: "password" } },
           {
-            name: "Connection",
-            desc: "Usa tu cuenta existente de InnerLevel. No crea usuarios nuevos.",
+            name: t.settingConnectionBtn,
+            desc: t.settingConnectionDesc,
             action: () => {
               void this.plugin.testConnection();
             }
-          },
+          }
+        ]
+      },
+      {
+        type: "group",
+        heading: t.settingHeadingSync,
+        items: [
           {
-            name: "Modo de sincronizaci\xF3n / Sync Mode",
-            desc: "Elige si deseas crear una carta por cada nota individual o agrupar por \xE1rea mostrando el tiempo total acumulado.",
+            name: t.settingSyncMode,
+            desc: t.settingSyncModeDesc,
             control: {
               type: "dropdown",
               key: "syncMode",
               options: {
-                area: "Por \xC1rea / By Area (cartas agrupadas con tiempo total)",
-                individual: "Individual (una carta por nota)"
+                area: t.settingSyncModeArea,
+                individual: t.settingSyncModeIndividual
               }
             }
           },
           {
-            name: "Automatic daily sync",
-            desc: "Sincroniza una vez al abrir Obsidian, despu\xE9s de cargar el vault.",
+            name: t.settingAutoSync,
+            desc: t.settingAutoSyncDesc,
             control: { type: "toggle", key: "autoSyncToday" }
           },
           {
-            name: this.plugin.t.settingFolderFallback,
-            desc: this.plugin.t.settingFolderFallbackDesc,
+            name: t.settingFolderFallback,
+            desc: t.settingFolderFallbackDesc,
             control: { type: "toggle", key: "folderFallbackAsArea" }
           },
           {
-            name: "Default duration (hours)",
+            name: t.settingDashboardPath,
+            desc: t.settingDashboardPathDesc,
+            control: { type: "text", key: "dashboardPath" }
+          }
+        ]
+      },
+      {
+        type: "group",
+        heading: t.settingHeadingDefaults,
+        items: [
+          {
+            name: t.settingDefaultType,
+            desc: t.settingDefaultTypeDesc,
+            control: {
+              type: "dropdown",
+              key: "defaultNoteType",
+              options: {
+                tecnica: t.typeTechnical,
+                nota_estudio: t.typeStudyNote,
+                captura_rapida: t.typeQuickCapture,
+                clase: t.typeClass,
+                problema: t.typeProblem,
+                permanente: t.typePermanent
+              }
+            }
+          },
+          {
+            name: t.settingDefaultDuration,
+            desc: t.settingDefaultDurationDesc,
             control: { type: "number", key: "defaultDuration", min: 0, step: 0.25 }
           },
           {
-            name: "Default energy cost",
+            name: t.settingDefaultEnergy,
+            desc: t.settingDefaultEnergyDesc,
             control: { type: "number", key: "defaultEnergyCost", min: 0, step: 1 }
           }
         ]
@@ -21932,13 +22005,7 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     const t = this.plugin.t;
-    new import_obsidian3.Setting(containerEl).setName(t.settingHeadingConfig).setHeading();
-    this.textSetting(containerEl, "Supabase URL", "supabaseUrl");
-    this.textSetting(containerEl, "Supabase anon key", "supabaseAnonKey");
-    this.textSetting(containerEl, "Email", "email");
-    this.textSetting(containerEl, "Password", "password");
-    this.textSetting(containerEl, "Dashboard path", "dashboardPath");
-    new import_obsidian3.Setting(containerEl).setName(t.settingConnectionBtn).setDesc(t.settingConnectionDesc).addButton((button) => button.setButtonText(t.settingConnectionBtn).setCta().onClick(() => this.plugin.testConnection()));
+    new import_obsidian3.Setting(containerEl).setName(t.settingHeadingAccount).setHeading();
     new import_obsidian3.Setting(containerEl).setName(t.settingLanguage).setDesc(t.settingLanguageDesc).addDropdown(
       (dropdown) => dropdown.addOption("auto", t.settingLanguageAuto).addOption("en", "English").addOption("es", "Espa\xF1ol").setValue(this.plugin.settings.language || "auto").onChange(async (val) => {
         this.plugin.settings.language = val;
@@ -21946,7 +22013,48 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
         this.renderSettings();
       })
     );
-    new import_obsidian3.Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
+    new import_obsidian3.Setting(containerEl).setName(t.settingEmail).setDesc(t.settingEmailDesc).addText((text) => {
+      text.setPlaceholder("ejemplo@correo.com");
+      text.setValue(this.plugin.settings.email || "");
+      text.onChange(async (value) => {
+        this.plugin.settings.email = value.trim();
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian3.Setting(containerEl).setName(t.settingPassword).setDesc(t.settingPasswordDesc).addText((text) => {
+      text.inputEl.type = "password";
+      text.setPlaceholder("\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
+      text.setValue(this.plugin.settings.password || "");
+      text.onChange(async (value) => {
+        this.plugin.settings.password = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian3.Setting(containerEl).setName(t.settingConnectionBtn).setDesc(t.settingConnectionDesc).addButton(
+      (button) => button.setButtonText(t.settingConnectionBtn).setCta().onClick(() => this.plugin.testConnection())
+    );
+    const advancedDetails = containerEl.createEl("details", { cls: "innerlevel-advanced-details" });
+    advancedDetails.createEl("summary", { text: t.settingAdvancedServer, cls: "innerlevel-advanced-summary" });
+    advancedDetails.createEl("p", { text: t.settingAdvancedServerDesc, cls: "setting-item-description" });
+    new import_obsidian3.Setting(advancedDetails).setName(t.settingSupabaseUrl).setDesc(t.settingSupabaseUrlDesc).addText((text) => {
+      text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_URL);
+      const isDefault = !this.plugin.settings.supabaseUrl || this.plugin.settings.supabaseUrl === OFFICIAL_INNERLEVEL_SUPABASE_URL;
+      text.setValue(isDefault ? "" : this.plugin.settings.supabaseUrl);
+      text.onChange(async (value) => {
+        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian3.Setting(advancedDetails).setName(t.settingSupabaseAnonKey).setDesc(t.settingSupabaseAnonKeyDesc).addText((text) => {
+      text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY);
+      const isDefault = !this.plugin.settings.supabaseAnonKey || this.plugin.settings.supabaseAnonKey === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+      text.setValue(isDefault ? "" : this.plugin.settings.supabaseAnonKey);
+      text.onChange(async (value) => {
+        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian3.Setting(containerEl).setName(t.settingHeadingSync).setHeading();
     new import_obsidian3.Setting(containerEl).setName(t.settingSyncMode).setDesc(t.settingSyncModeDesc).addDropdown(
       (dropdown) => dropdown.addOption("area", t.settingSyncModeArea).addOption("individual", t.settingSyncModeIndividual).setValue(this.plugin.settings.syncMode || "area").onChange(async (value) => {
         this.plugin.settings.syncMode = value;
@@ -21961,30 +22069,33 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
       this.plugin.settings.folderFallbackAsArea = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian3.Setting(containerEl).setName(t.settingDefaultDuration).setDesc(t.settingDefaultDurationDesc).addText((text) => text.setValue(String(this.plugin.settings.defaultDuration)).onChange(async (value) => {
-      this.plugin.settings.defaultDuration = Number(value) || DEFAULT_SETTINGS.defaultDuration;
-      await this.plugin.saveSettings();
-    }));
-    new import_obsidian3.Setting(containerEl).setName(t.settingDefaultEnergy).setDesc(t.settingDefaultEnergyDesc).addText((text) => text.setValue(String(this.plugin.settings.defaultEnergyCost)).onChange(async (value) => {
-      this.plugin.settings.defaultEnergyCost = Number(value) || DEFAULT_SETTINGS.defaultEnergyCost;
-      await this.plugin.saveSettings();
-    }));
+    new import_obsidian3.Setting(containerEl).setName(t.settingDashboardPath).setDesc(t.settingDashboardPathDesc).addText((text) => {
+      text.setPlaceholder("Dashboard_General.md");
+      text.setValue(this.plugin.settings.dashboardPath || "Dashboard_General.md");
+      text.onChange(async (value) => {
+        this.plugin.settings.dashboardPath = value.trim() || "Dashboard_General.md";
+        await this.plugin.saveSettings();
+      });
+    });
+    new import_obsidian3.Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
     new import_obsidian3.Setting(containerEl).setName(t.settingDefaultType).setDesc(t.settingDefaultTypeDesc).addDropdown(
-      (dropdown) => dropdown.addOption("tecnica", "T\xE9cnica / technical").addOption("nota_estudio", "Nota de estudio / study note").addOption("captura_rapida", "Captura r\xE1pida / quick capture").addOption("clase", "Clase / class").addOption("problema", "Problema / problem").addOption("permanente", "Permanente / permanent").setValue(this.plugin.settings.defaultNoteType || "tecnica").onChange(async (value) => {
+      (dropdown) => dropdown.addOption("tecnica", t.typeTechnical).addOption("nota_estudio", t.typeStudyNote).addOption("captura_rapida", t.typeQuickCapture).addOption("clase", t.typeClass).addOption("problema", t.typeProblem).addOption("permanente", t.typePermanent).setValue(this.plugin.settings.defaultNoteType || "tecnica").onChange(async (value) => {
         this.plugin.settings.defaultNoteType = value;
         await this.plugin.saveSettings();
       })
     );
-  }
-  textSetting(containerEl, name, key) {
-    new import_obsidian3.Setting(containerEl).setName(name).addText((text) => {
-      text.setValue(this.plugin.settings[key]);
-      if (key === "password") text.inputEl.type = "password";
-      text.onChange(async (value) => {
-        this.plugin.settings[key] = value;
+    new import_obsidian3.Setting(containerEl).setName(t.settingDefaultDuration).setDesc(t.settingDefaultDurationDesc).addText(
+      (text) => text.setValue(String(this.plugin.settings.defaultDuration)).onChange(async (value) => {
+        this.plugin.settings.defaultDuration = Number(value) || DEFAULT_SETTINGS.defaultDuration;
         await this.plugin.saveSettings();
-      });
-    });
+      })
+    );
+    new import_obsidian3.Setting(containerEl).setName(t.settingDefaultEnergy).setDesc(t.settingDefaultEnergyDesc).addText(
+      (text) => text.setValue(String(this.plugin.settings.defaultEnergyCost)).onChange(async (value) => {
+        this.plugin.settings.defaultEnergyCost = Number(value) || DEFAULT_SETTINGS.defaultEnergyCost;
+        await this.plugin.saveSettings();
+      })
+    );
   }
 };
 var SETTING_KEYS = [

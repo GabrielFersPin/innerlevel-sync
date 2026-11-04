@@ -29,6 +29,9 @@ const INNERLEVEL_ICON_SVG = `
 
 export type SyncMode = 'individual' | 'area';
 
+export const OFFICIAL_INNERLEVEL_SUPABASE_URL = 'https://gmhrfgxiylwyxodeawrt.supabase.co';
+export const OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY = 'sb_publishable_4EhRo3C87utDeeq9eZFFPA_kA5bd0jz';
+
 export interface InnerLevelSettings {
   supabaseUrl: string;
   supabaseAnonKey: string;
@@ -46,8 +49,13 @@ export interface InnerLevelSettings {
 }
 
 const DEFAULT_SETTINGS: InnerLevelSettings = {
-  supabaseUrl: '', supabaseAnonKey: '', email: '', password: '',
-  defaultDuration: 0.5, defaultEnergyCost: 15, dashboardPath: 'Dashboard_General.md',
+  supabaseUrl: OFFICIAL_INNERLEVEL_SUPABASE_URL,
+  supabaseAnonKey: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
+  email: '',
+  password: '',
+  defaultDuration: 0.5,
+  defaultEnergyCost: 15,
+  dashboardPath: 'Dashboard_General.md',
   autoSyncToday: false,
   syncMode: 'area',
   language: 'auto',
@@ -347,6 +355,12 @@ export default class InnerLevelSyncPlugin extends Plugin {
   async loadSettings(): Promise<void> {
     const stored = ((await this.loadData()) as Record<string, unknown> | null) || {};
     this.settings = Object.assign({}, DEFAULT_SETTINGS, stored, { password: '' });
+    if (!this.settings.supabaseUrl) {
+      this.settings.supabaseUrl = OFFICIAL_INNERLEVEL_SUPABASE_URL;
+    }
+    if (!this.settings.supabaseAnonKey) {
+      this.settings.supabaseAnonKey = OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+    }
     const currentAuthKey = authStorageKey(this.settings.supabaseUrl);
     const cleaned: Record<string, unknown> = {};
     for (const key of Object.keys(stored)) {
@@ -371,7 +385,9 @@ export default class InnerLevelSyncPlugin extends Plugin {
   }
 
   private async getClient(): Promise<SupabaseClient> {
-    if (!this.settings.supabaseUrl || !this.settings.supabaseAnonKey) throw new Error('Configura Supabase URL y anon key en los ajustes del plugin.');
+    const url = this.settings.supabaseUrl || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+    const anonKey = this.settings.supabaseAnonKey || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+    if (!url || !anonKey) throw new Error('No se ha podido configurar la conexión con InnerLevel.');
     if (!this.client) {
       const storage = {
         getItem: async (key: string): Promise<string | null> => {
@@ -390,7 +406,7 @@ export default class InnerLevelSyncPlugin extends Plugin {
           await this.saveData(data);
         },
       };
-      this.client = createClient(this.settings.supabaseUrl, this.settings.supabaseAnonKey, {
+      this.client = createClient(url, anonKey, {
         auth: {
           storage,
           persistSession: true,
@@ -643,49 +659,82 @@ class InnerLevelSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: InnerLevelSyncPlugin) { super(app, plugin); }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
+    const t = this.plugin.t;
     return [
       {
         type: 'group',
-        heading: 'Configuration',
+        heading: t.settingHeadingAccount,
         items: [
-          { name: 'Supabase URL', control: { type: 'text', key: 'supabaseUrl' } },
-          { name: 'Supabase anon key', control: { type: 'text', key: 'supabaseAnonKey' } },
-          { name: 'Email', control: { type: 'text', key: 'email' } },
-          { name: 'Password', control: { type: 'text', key: 'password' } },
-          { name: 'Dashboard path', control: { type: 'text', key: 'dashboardPath' } },
+          { name: t.settingEmail, desc: t.settingEmailDesc, control: { type: 'text', key: 'email' } },
+          { name: t.settingPassword, desc: t.settingPasswordDesc, control: { type: 'text', key: 'password' } },
           {
-            name: 'Connection',
-            desc: 'Usa tu cuenta existente de InnerLevel. No crea usuarios nuevos.',
+            name: t.settingConnectionBtn,
+            desc: t.settingConnectionDesc,
             action: () => { void this.plugin.testConnection(); },
           },
+        ],
+      },
+      {
+        type: 'group',
+        heading: t.settingHeadingSync,
+        items: [
           {
-            name: 'Modo de sincronización / Sync Mode',
-            desc: 'Elige si deseas crear una carta por cada nota individual o agrupar por área mostrando el tiempo total acumulado.',
+            name: t.settingSyncMode,
+            desc: t.settingSyncModeDesc,
             control: {
               type: 'dropdown',
               key: 'syncMode',
               options: {
-                area: 'Por Área / By Area (cartas agrupadas con tiempo total)',
-                individual: 'Individual (una carta por nota)',
+                area: t.settingSyncModeArea,
+                individual: t.settingSyncModeIndividual,
               },
             },
           },
           {
-            name: 'Automatic daily sync',
-            desc: 'Sincroniza una vez al abrir Obsidian, después de cargar el vault.',
+            name: t.settingAutoSync,
+            desc: t.settingAutoSyncDesc,
             control: { type: 'toggle', key: 'autoSyncToday' },
           },
           {
-            name: this.plugin.t.settingFolderFallback,
-            desc: this.plugin.t.settingFolderFallbackDesc,
+            name: t.settingFolderFallback,
+            desc: t.settingFolderFallbackDesc,
             control: { type: 'toggle', key: 'folderFallbackAsArea' },
           },
           {
-            name: 'Default duration (hours)',
+            name: t.settingDashboardPath,
+            desc: t.settingDashboardPathDesc,
+            control: { type: 'text', key: 'dashboardPath' },
+          },
+        ],
+      },
+      {
+        type: 'group',
+        heading: t.settingHeadingDefaults,
+        items: [
+          {
+            name: t.settingDefaultType,
+            desc: t.settingDefaultTypeDesc,
+            control: {
+              type: 'dropdown',
+              key: 'defaultNoteType',
+              options: {
+                tecnica: t.typeTechnical,
+                nota_estudio: t.typeStudyNote,
+                captura_rapida: t.typeQuickCapture,
+                clase: t.typeClass,
+                problema: t.typeProblem,
+                permanente: t.typePermanent,
+              },
+            },
+          },
+          {
+            name: t.settingDefaultDuration,
+            desc: t.settingDefaultDurationDesc,
             control: { type: 'number', key: 'defaultDuration', min: 0, step: 0.25 },
           },
           {
-            name: 'Default energy cost',
+            name: t.settingDefaultEnergy,
+            desc: t.settingDefaultEnergyDesc,
             control: { type: 'number', key: 'defaultEnergyCost', min: 0, step: 1 },
           },
         ],
@@ -741,17 +790,8 @@ class InnerLevelSettingTab extends PluginSettingTab {
     containerEl.empty();
     const t = this.plugin.t;
 
-    new Setting(containerEl).setName(t.settingHeadingConfig).setHeading();
-    this.textSetting(containerEl, 'Supabase URL', 'supabaseUrl');
-    this.textSetting(containerEl, 'Supabase anon key', 'supabaseAnonKey');
-    this.textSetting(containerEl, 'Email', 'email');
-    this.textSetting(containerEl, 'Password', 'password');
-    this.textSetting(containerEl, 'Dashboard path', 'dashboardPath');
-
-    new Setting(containerEl)
-      .setName(t.settingConnectionBtn)
-      .setDesc(t.settingConnectionDesc)
-      .addButton(button => button.setButtonText(t.settingConnectionBtn).setCta().onClick(() => this.plugin.testConnection()));
+    // --- 1. InnerLevel Account & Connection ---
+    new Setting(containerEl).setName(t.settingHeadingAccount).setHeading();
 
     // Language setting
     new Setting(containerEl)
@@ -769,7 +809,76 @@ class InnerLevelSettingTab extends PluginSettingTab {
         })
       );
 
-    new Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
+    // Email
+    new Setting(containerEl)
+      .setName(t.settingEmail)
+      .setDesc(t.settingEmailDesc)
+      .addText(text => {
+        text.setPlaceholder('ejemplo@correo.com');
+        text.setValue(this.plugin.settings.email || '');
+        text.onChange(async value => {
+          this.plugin.settings.email = value.trim();
+          await this.plugin.saveSettings();
+        });
+      });
+
+    // Password
+    new Setting(containerEl)
+      .setName(t.settingPassword)
+      .setDesc(t.settingPasswordDesc)
+      .addText(text => {
+        text.inputEl.type = 'password';
+        text.setPlaceholder('••••••••');
+        text.setValue(this.plugin.settings.password || '');
+        text.onChange(async value => {
+          this.plugin.settings.password = value;
+          await this.plugin.saveSettings();
+        });
+      });
+
+    // Connection button
+    new Setting(containerEl)
+      .setName(t.settingConnectionBtn)
+      .setDesc(t.settingConnectionDesc)
+      .addButton(button => button
+        .setButtonText(t.settingConnectionBtn)
+        .setCta()
+        .onClick(() => this.plugin.testConnection())
+      );
+
+    // Advanced Server Settings (Collapsible)
+    const advancedDetails = containerEl.createEl('details', { cls: 'innerlevel-advanced-details' });
+    advancedDetails.createEl('summary', { text: t.settingAdvancedServer, cls: 'innerlevel-advanced-summary' });
+    advancedDetails.createEl('p', { text: t.settingAdvancedServerDesc, cls: 'setting-item-description' });
+
+    new Setting(advancedDetails)
+      .setName(t.settingSupabaseUrl)
+      .setDesc(t.settingSupabaseUrlDesc)
+      .addText(text => {
+        text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_URL);
+        const isDefault = !this.plugin.settings.supabaseUrl || this.plugin.settings.supabaseUrl === OFFICIAL_INNERLEVEL_SUPABASE_URL;
+        text.setValue(isDefault ? '' : this.plugin.settings.supabaseUrl);
+        text.onChange(async value => {
+          this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+          await this.plugin.saveSettings();
+        });
+      });
+
+    new Setting(advancedDetails)
+      .setName(t.settingSupabaseAnonKey)
+      .setDesc(t.settingSupabaseAnonKeyDesc)
+      .addText(text => {
+        text.setPlaceholder(OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY);
+        const isDefault = !this.plugin.settings.supabaseAnonKey || this.plugin.settings.supabaseAnonKey === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+        text.setValue(isDefault ? '' : this.plugin.settings.supabaseAnonKey);
+        text.onChange(async value => {
+          this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+          await this.plugin.saveSettings();
+        });
+      });
+
+    // --- 2. Sync & Automation ---
+    new Setting(containerEl).setName(t.settingHeadingSync).setHeading();
 
     new Setting(containerEl)
       .setName(t.settingSyncMode)
@@ -801,45 +910,58 @@ class InnerLevelSettingTab extends PluginSettingTab {
       }));
 
     new Setting(containerEl)
-      .setName(t.settingDefaultDuration)
-      .setDesc(t.settingDefaultDurationDesc)
-      .addText(text => text.setValue(String(this.plugin.settings.defaultDuration)).onChange(async value => {
-        this.plugin.settings.defaultDuration = Number(value) || DEFAULT_SETTINGS.defaultDuration;
-        await this.plugin.saveSettings();
-      }));
+      .setName(t.settingDashboardPath)
+      .setDesc(t.settingDashboardPathDesc)
+      .addText(text => {
+        text.setPlaceholder('Dashboard_General.md');
+        text.setValue(this.plugin.settings.dashboardPath || 'Dashboard_General.md');
+        text.onChange(async value => {
+          this.plugin.settings.dashboardPath = value.trim() || 'Dashboard_General.md';
+          await this.plugin.saveSettings();
+        });
+      });
 
-    new Setting(containerEl)
-      .setName(t.settingDefaultEnergy)
-      .setDesc(t.settingDefaultEnergyDesc)
-      .addText(text => text.setValue(String(this.plugin.settings.defaultEnergyCost)).onChange(async value => {
-        this.plugin.settings.defaultEnergyCost = Number(value) || DEFAULT_SETTINGS.defaultEnergyCost;
-        await this.plugin.saveSettings();
-      }));
+    // --- 3. Review Defaults ---
+    new Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
 
     new Setting(containerEl)
       .setName(t.settingDefaultType)
       .setDesc(t.settingDefaultTypeDesc)
       .addDropdown(dropdown => dropdown
-        .addOption('tecnica', 'Técnica / technical')
-        .addOption('nota_estudio', 'Nota de estudio / study note')
-        .addOption('captura_rapida', 'Captura rápida / quick capture')
-        .addOption('clase', 'Clase / class')
-        .addOption('problema', 'Problema / problem')
-        .addOption('permanente', 'Permanente / permanent')
+        .addOption('tecnica', t.typeTechnical)
+        .addOption('nota_estudio', t.typeStudyNote)
+        .addOption('captura_rapida', t.typeQuickCapture)
+        .addOption('clase', t.typeClass)
+        .addOption('problema', t.typeProblem)
+        .addOption('permanente', t.typePermanent)
         .setValue(this.plugin.settings.defaultNoteType || 'tecnica')
         .onChange(async (value) => {
           this.plugin.settings.defaultNoteType = value;
           await this.plugin.saveSettings();
         })
       );
-  }
 
-  private textSetting(containerEl: HTMLElement, name: string, key: 'supabaseUrl' | 'supabaseAnonKey' | 'email' | 'password' | 'dashboardPath'): void {
-    new Setting(containerEl).setName(name).addText(text => {
-      text.setValue(this.plugin.settings[key]);
-      if (key === 'password') text.inputEl.type = 'password';
-      text.onChange(async value => { this.plugin.settings[key] = value; await this.plugin.saveSettings(); });
-    });
+    new Setting(containerEl)
+      .setName(t.settingDefaultDuration)
+      .setDesc(t.settingDefaultDurationDesc)
+      .addText(text => text
+        .setValue(String(this.plugin.settings.defaultDuration))
+        .onChange(async value => {
+          this.plugin.settings.defaultDuration = Number(value) || DEFAULT_SETTINGS.defaultDuration;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName(t.settingDefaultEnergy)
+      .setDesc(t.settingDefaultEnergyDesc)
+      .addText(text => text
+        .setValue(String(this.plugin.settings.defaultEnergyCost))
+        .onChange(async value => {
+          this.plugin.settings.defaultEnergyCost = Number(value) || DEFAULT_SETTINGS.defaultEnergyCost;
+          await this.plugin.saveSettings();
+        })
+      );
   }
 }
 

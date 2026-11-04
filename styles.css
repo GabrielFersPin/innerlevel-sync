@@ -39,3 +39,22 @@
   padding-top: 14px;
   border-top: 1px solid var(--background-modifier-border);
 }
+
+.innerlevel-advanced-details {
+  margin: 14px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  background-color: var(--background-secondary);
+}
+
+.innerlevel-advanced-summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.innerlevel-advanced-summary:hover {
+  color: var(--text-normal);
+}

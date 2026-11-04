@@ -81,7 +81,21 @@ export interface TranslationDict {
 
   // Settings
   settingHeadingConfig: string;
+  settingHeadingAccount: string;
+  settingHeadingSync: string;
   settingHeadingDefaults: string;
+  settingEmail: string;
+  settingEmailDesc: string;
+  settingPassword: string;
+  settingPasswordDesc: string;
+  settingDashboardPath: string;
+  settingDashboardPathDesc: string;
+  settingAdvancedServer: string;
+  settingAdvancedServerDesc: string;
+  settingSupabaseUrl: string;
+  settingSupabaseUrlDesc: string;
+  settingSupabaseAnonKey: string;
+  settingSupabaseAnonKeyDesc: string;
   settingLanguage: string;
   settingLanguageDesc: string;
   settingLanguageAuto: string;
@@ -175,7 +189,21 @@ export const en: TranslationDict = {
   noticeConnectionOk: "InnerLevel: Connection successful",
 
   settingHeadingConfig: "Configuration",
+  settingHeadingAccount: "InnerLevel Account",
+  settingHeadingSync: "Sync & Automation",
   settingHeadingDefaults: "Review Defaults",
+  settingEmail: "Email",
+  settingEmailDesc: "Your registered InnerLevel account email",
+  settingPassword: "Password",
+  settingPasswordDesc: "Your InnerLevel account password used to authenticate",
+  settingDashboardPath: "Dashboard Path",
+  settingDashboardPathDesc: "Path to your study dashboard note in this vault",
+  settingAdvancedServer: "Advanced Server Settings",
+  settingAdvancedServerDesc: "InnerLevel cloud servers are used by default. Only change these if self-hosting.",
+  settingSupabaseUrl: "Custom Supabase URL",
+  settingSupabaseUrlDesc: "Overrides default InnerLevel backend URL",
+  settingSupabaseAnonKey: "Custom Supabase Anon Key",
+  settingSupabaseAnonKeyDesc: "Overrides default InnerLevel public client key",
   settingLanguage: "Plugin Language",
   settingLanguageDesc: "Choose UI language or follow Obsidian's language",
   settingLanguageAuto: "Auto (Follow Obsidian)",
@@ -269,7 +297,21 @@ export const es: TranslationDict = {
   noticeConnectionOk: "InnerLevel: Conexión correcta",
 
   settingHeadingConfig: "Configuración",
+  settingHeadingAccount: "Cuenta de InnerLevel",
+  settingHeadingSync: "Sincronización y Automatización",
   settingHeadingDefaults: "Valores por Defecto de Repaso",
+  settingEmail: "Correo Electrónico",
+  settingEmailDesc: "El correo electrónico de tu cuenta registrada en InnerLevel",
+  settingPassword: "Contraseña",
+  settingPasswordDesc: "Contraseña de tu cuenta para autenticar la sincronización",
+  settingDashboardPath: "Ruta del Dashboard",
+  settingDashboardPathDesc: "Ruta de la nota del dashboard de estudio en esta bóveda",
+  settingAdvancedServer: "Configuración Avanzada de Servidor",
+  settingAdvancedServerDesc: "Por defecto se utiliza el servidor oficial de InnerLevel. Modifica esto solo si usas un servidor propio.",
+  settingSupabaseUrl: "URL de Supabase personalizada",
+  settingSupabaseUrlDesc: "Sobrescribe la URL oficial del backend de InnerLevel",
+  settingSupabaseAnonKey: "Anon Key de Supabase personalizada",
+  settingSupabaseAnonKeyDesc: "Sobrescribe la clave pública oficial del cliente de InnerLevel",
   settingLanguage: "Idioma del Plugin",
   settingLanguageDesc: "Elige el idioma de la interfaz o sigue el idioma de Obsidian",
   settingLanguageAuto: "Automático (Idioma de Obsidian)",
