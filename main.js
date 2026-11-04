@@ -20861,8 +20861,6 @@ var en = {
   settingPassword: "Password",
   settingPasswordDesc: "Your InnerLevel account password used to authenticate",
   settingPasswordToggle: "Toggle password visibility",
-  settingDashboardPath: "Dashboard Path",
-  settingDashboardPathDesc: "Path to your study dashboard note in this vault",
   settingAdvancedServer: "Advanced Server Settings",
   settingAdvancedServerDesc: "InnerLevel cloud servers are used by default. Only change these if self-hosting.",
   settingSupabaseUrl: "Custom Supabase URL",
@@ -20961,8 +20959,6 @@ var es = {
   settingPassword: "Contrase\xF1a",
   settingPasswordDesc: "Contrase\xF1a de tu cuenta para autenticar la sincronizaci\xF3n",
   settingPasswordToggle: "Mostrar u ocultar contrase\xF1a",
-  settingDashboardPath: "Ruta del Dashboard",
-  settingDashboardPathDesc: "Ruta de la nota del dashboard de estudio en esta b\xF3veda",
   settingAdvancedServer: "Configuraci\xF3n Avanzada de Servidor",
   settingAdvancedServerDesc: "Por defecto se utiliza el servidor oficial de InnerLevel. Modifica esto solo si usas un servidor propio.",
   settingSupabaseUrl: "URL de Supabase personalizada",
@@ -21375,7 +21371,6 @@ var DEFAULT_SETTINGS = {
   password: "",
   defaultDuration: 0.5,
   defaultEnergyCost: 15,
-  dashboardPath: "Dashboard_General.md",
   autoSyncToday: false,
   syncMode: "area",
   language: "auto",
@@ -21973,11 +21968,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
             name: t.settingFolderFallback,
             desc: t.settingFolderFallbackDesc,
             control: { type: "toggle", key: "folderFallbackAsArea" }
-          },
-          {
-            name: t.settingDashboardPath,
-            desc: t.settingDashboardPathDesc,
-            control: { type: "text", key: "dashboardPath" }
           }
         ]
       },
@@ -22040,7 +22030,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
         break;
       case "email":
       case "password":
-      case "dashboardPath":
       case "defaultNoteType":
         if (typeof value !== "string") throw new TypeError(`Invalid value for ${key}`);
         this.plugin.settings[key] = value;
@@ -22154,14 +22143,6 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
       this.plugin.settings.folderFallbackAsArea = value;
       await this.plugin.saveSettings();
     }));
-    new import_obsidian3.Setting(containerEl).setName(t.settingDashboardPath).setDesc(t.settingDashboardPathDesc).addText((text) => {
-      text.setPlaceholder("Dashboard_General.md");
-      text.setValue(this.plugin.settings.dashboardPath || "Dashboard_General.md");
-      text.onChange(async (value) => {
-        this.plugin.settings.dashboardPath = value.trim() || "Dashboard_General.md";
-        await this.plugin.saveSettings();
-      });
-    });
     new import_obsidian3.Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
     new import_obsidian3.Setting(containerEl).setName(t.settingDefaultType).setDesc(t.settingDefaultTypeDesc).addDropdown(
       (dropdown) => dropdown.addOption("tecnica", t.typeTechnical).addOption("nota_estudio", t.typeStudyNote).addOption("captura_rapida", t.typeQuickCapture).addOption("clase", t.typeClass).addOption("problema", t.typeProblem).addOption("permanente", t.typePermanent).setValue(this.plugin.settings.defaultNoteType || "tecnica").onChange(async (value) => {
@@ -22190,7 +22171,6 @@ var SETTING_KEYS = [
   "password",
   "defaultDuration",
   "defaultEnergyCost",
-  "dashboardPath",
   "autoSyncToday",
   "syncMode",
   "language",

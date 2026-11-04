@@ -39,13 +39,13 @@ export interface InnerLevelSettings {
   password: string;
   defaultDuration: number;
   defaultEnergyCost: number;
-  dashboardPath: string;
   autoSyncToday: boolean;
   autoSyncLastRun?: string;
   syncMode: SyncMode;
   language: Language;
   defaultNoteType: string;
   folderFallbackAsArea: boolean;
+  dashboardPath?: string;
 }
 
 const DEFAULT_SETTINGS: InnerLevelSettings = {
@@ -55,7 +55,6 @@ const DEFAULT_SETTINGS: InnerLevelSettings = {
   password: '',
   defaultDuration: 0.5,
   defaultEnergyCost: 15,
-  dashboardPath: 'Dashboard_General.md',
   autoSyncToday: false,
   syncMode: 'area',
   language: 'auto',
@@ -752,11 +751,6 @@ class InnerLevelSettingTab extends PluginSettingTab {
             desc: t.settingFolderFallbackDesc,
             control: { type: 'toggle', key: 'folderFallbackAsArea' },
           },
-          {
-            name: t.settingDashboardPath,
-            desc: t.settingDashboardPathDesc,
-            control: { type: 'text', key: 'dashboardPath' },
-          },
         ],
       },
       {
@@ -820,7 +814,6 @@ class InnerLevelSettingTab extends PluginSettingTab {
         break;
       case 'email':
       case 'password':
-      case 'dashboardPath':
       case 'defaultNoteType':
         if (typeof value !== 'string') throw new TypeError(`Invalid value for ${key}`);
         this.plugin.settings[key] = value;
@@ -994,18 +987,6 @@ class InnerLevelSettingTab extends PluginSettingTab {
         await this.plugin.saveSettings();
       }));
 
-    new Setting(containerEl)
-      .setName(t.settingDashboardPath)
-      .setDesc(t.settingDashboardPathDesc)
-      .addText(text => {
-        text.setPlaceholder('Dashboard_General.md');
-        text.setValue(this.plugin.settings.dashboardPath || 'Dashboard_General.md');
-        text.onChange(async value => {
-          this.plugin.settings.dashboardPath = value.trim() || 'Dashboard_General.md';
-          await this.plugin.saveSettings();
-        });
-      });
-
     // --- 3. Review Defaults ---
     new Setting(containerEl).setName(t.settingHeadingDefaults).setHeading();
 
@@ -1052,7 +1033,7 @@ class InnerLevelSettingTab extends PluginSettingTab {
 
 const SETTING_KEYS = [
   'supabaseUrl', 'supabaseAnonKey', 'email', 'password', 'defaultDuration',
-  'defaultEnergyCost', 'dashboardPath', 'autoSyncToday', 'syncMode',
+  'defaultEnergyCost', 'autoSyncToday', 'syncMode',
   'language', 'defaultNoteType', 'folderFallbackAsArea',
 ] as const;
 
