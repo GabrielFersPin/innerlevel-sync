@@ -20860,6 +20860,7 @@ var en = {
   settingEmailDesc: "Your registered InnerLevel account email",
   settingPassword: "Password",
   settingPasswordDesc: "Your InnerLevel account password used to authenticate",
+  settingPasswordToggle: "Toggle password visibility",
   settingDashboardPath: "Dashboard Path",
   settingDashboardPathDesc: "Path to your study dashboard note in this vault",
   settingAdvancedServer: "Advanced Server Settings",
@@ -20959,6 +20960,7 @@ var es = {
   settingEmailDesc: "El correo electr\xF3nico de tu cuenta registrada en InnerLevel",
   settingPassword: "Contrase\xF1a",
   settingPasswordDesc: "Contrase\xF1a de tu cuenta para autenticar la sincronizaci\xF3n",
+  settingPasswordToggle: "Mostrar u ocultar contrase\xF1a",
   settingDashboardPath: "Ruta del Dashboard",
   settingDashboardPathDesc: "Ruta de la nota del dashboard de estudio en esta b\xF3veda",
   settingAdvancedServer: "Configuraci\xF3n Avanzada de Servidor",
@@ -21883,14 +21885,66 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
         type: "group",
         heading: t.settingHeadingAccount,
         items: [
-          { name: t.settingEmail, desc: t.settingEmailDesc, control: { type: "text", key: "email" } },
-          { name: t.settingPassword, desc: t.settingPasswordDesc, control: { type: "text", key: "password" } },
+          {
+            name: t.settingLanguage,
+            desc: t.settingLanguageDesc,
+            control: {
+              type: "dropdown",
+              key: "language",
+              options: {
+                auto: t.settingLanguageAuto,
+                en: "English",
+                es: "Espa\xF1ol"
+              }
+            }
+          },
+          {
+            name: t.settingEmail,
+            desc: t.settingEmailDesc,
+            control: {
+              type: "text",
+              key: "email",
+              placeholder: "ejemplo@correo.com"
+            }
+          },
+          {
+            name: t.settingPassword,
+            desc: t.settingPasswordDesc,
+            render: (setting) => {
+              this.renderPasswordField(setting, t);
+            }
+          },
           {
             name: t.settingConnectionBtn,
             desc: t.settingConnectionDesc,
             action: () => {
               void this.plugin.testConnection();
             }
+          },
+          {
+            type: "page",
+            name: t.settingAdvancedServer,
+            desc: t.settingAdvancedServerDesc,
+            items: [
+              {
+                name: t.settingSupabaseUrl,
+                desc: t.settingSupabaseUrlDesc,
+                control: {
+                  type: "text",
+                  key: "supabaseUrl",
+                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_URL
+                }
+              },
+              {
+                name: t.settingSupabaseAnonKey,
+                desc: t.settingSupabaseAnonKeyDesc,
+                control: {
+                  type: "text",
+                  key: "supabaseAnonKey",
+                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY
+                }
+              }
+            ]
           }
         ]
       },
@@ -21963,13 +22017,27 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
   }
   getControlValue(key) {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
+    if (key === "supabaseUrl") {
+      const val = this.plugin.settings.supabaseUrl;
+      return !val || val === OFFICIAL_INNERLEVEL_SUPABASE_URL ? "" : val;
+    }
+    if (key === "supabaseAnonKey") {
+      const val = this.plugin.settings.supabaseAnonKey;
+      return !val || val === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY ? "" : val;
+    }
     return this.plugin.settings[key];
   }
   async setControlValue(key, value) {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
     switch (key) {
       case "supabaseUrl":
+        if (typeof value !== "string") throw new TypeError(`Invalid value for ${key}`);
+        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+        break;
       case "supabaseAnonKey":
+        if (typeof value !== "string") throw new TypeError(`Invalid value for ${key}`);
+        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+        break;
       case "email":
       case "password":
       case "dashboardPath":
@@ -21980,6 +22048,9 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
       case "language":
         if (value !== "auto" && value !== "en" && value !== "es") throw new TypeError(`Invalid value for ${key}`);
         this.plugin.settings.language = value;
+        if ("refreshDomState" in this && typeof this.refreshDomState === "function") {
+          this.refreshDomState();
+        }
         break;
       case "syncMode":
         if (value !== "area" && value !== "individual") throw new TypeError(`Invalid value for ${key}`);
@@ -21997,6 +22068,27 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
         break;
     }
     await this.plugin.saveSettings();
+  }
+  renderPasswordField(setting, t) {
+    let passwordInputEl = null;
+    setting.addText((text) => {
+      passwordInputEl = text.inputEl;
+      text.inputEl.type = "password";
+      text.setPlaceholder("\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
+      text.setValue(this.plugin.settings.password || "");
+      text.onChange(async (value) => {
+        this.plugin.settings.password = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    setting.addExtraButton((btn) => {
+      btn.setIcon("eye").setTooltip(t.settingPasswordToggle).onClick(() => {
+        if (!passwordInputEl) return;
+        const isPassword = passwordInputEl.type === "password";
+        passwordInputEl.type = isPassword ? "text" : "password";
+        btn.setIcon(isPassword ? "eye-off" : "eye");
+      });
+    });
   }
   display() {
     this.renderSettings();
@@ -22021,15 +22113,8 @@ var InnerLevelSettingTab = class extends import_obsidian3.PluginSettingTab {
         await this.plugin.saveSettings();
       });
     });
-    new import_obsidian3.Setting(containerEl).setName(t.settingPassword).setDesc(t.settingPasswordDesc).addText((text) => {
-      text.inputEl.type = "password";
-      text.setPlaceholder("\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
-      text.setValue(this.plugin.settings.password || "");
-      text.onChange(async (value) => {
-        this.plugin.settings.password = value;
-        await this.plugin.saveSettings();
-      });
-    });
+    const passwordSetting = new import_obsidian3.Setting(containerEl).setName(t.settingPassword).setDesc(t.settingPasswordDesc);
+    this.renderPasswordField(passwordSetting, t);
     new import_obsidian3.Setting(containerEl).setName(t.settingConnectionBtn).setDesc(t.settingConnectionDesc).addButton(
       (button) => button.setButtonText(t.settingConnectionBtn).setCta().onClick(() => this.plugin.testConnection())
     );

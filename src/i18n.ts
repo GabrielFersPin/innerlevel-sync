@@ -88,6 +88,7 @@ export interface TranslationDict {
   settingEmailDesc: string;
   settingPassword: string;
   settingPasswordDesc: string;
+  settingPasswordToggle: string;
   settingDashboardPath: string;
   settingDashboardPathDesc: string;
   settingAdvancedServer: string;
@@ -196,6 +197,7 @@ export const en: TranslationDict = {
   settingEmailDesc: "Your registered InnerLevel account email",
   settingPassword: "Password",
   settingPasswordDesc: "Your InnerLevel account password used to authenticate",
+  settingPasswordToggle: "Toggle password visibility",
   settingDashboardPath: "Dashboard Path",
   settingDashboardPathDesc: "Path to your study dashboard note in this vault",
   settingAdvancedServer: "Advanced Server Settings",
@@ -304,6 +306,7 @@ export const es: TranslationDict = {
   settingEmailDesc: "El correo electrónico de tu cuenta registrada en InnerLevel",
   settingPassword: "Contraseña",
   settingPasswordDesc: "Contraseña de tu cuenta para autenticar la sincronización",
+  settingPasswordToggle: "Mostrar u ocultar contraseña",
   settingDashboardPath: "Ruta del Dashboard",
   settingDashboardPathDesc: "Ruta de la nota del dashboard de estudio en esta bóveda",
   settingAdvancedServer: "Configuración Avanzada de Servidor",

@@ -665,12 +665,64 @@ class InnerLevelSettingTab extends PluginSettingTab {
         type: 'group',
         heading: t.settingHeadingAccount,
         items: [
-          { name: t.settingEmail, desc: t.settingEmailDesc, control: { type: 'text', key: 'email' } },
-          { name: t.settingPassword, desc: t.settingPasswordDesc, control: { type: 'text', key: 'password' } },
+          {
+            name: t.settingLanguage,
+            desc: t.settingLanguageDesc,
+            control: {
+              type: 'dropdown',
+              key: 'language',
+              options: {
+                auto: t.settingLanguageAuto,
+                en: 'English',
+                es: 'Español',
+              },
+            },
+          },
+          {
+            name: t.settingEmail,
+            desc: t.settingEmailDesc,
+            control: {
+              type: 'text',
+              key: 'email',
+              placeholder: 'ejemplo@correo.com',
+            },
+          },
+          {
+            name: t.settingPassword,
+            desc: t.settingPasswordDesc,
+            render: (setting: Setting) => {
+              this.renderPasswordField(setting, t);
+            },
+          },
           {
             name: t.settingConnectionBtn,
             desc: t.settingConnectionDesc,
             action: () => { void this.plugin.testConnection(); },
+          },
+          {
+            type: 'page',
+            name: t.settingAdvancedServer,
+            desc: t.settingAdvancedServerDesc,
+            items: [
+              {
+                name: t.settingSupabaseUrl,
+                desc: t.settingSupabaseUrlDesc,
+                control: {
+                  type: 'text',
+                  key: 'supabaseUrl',
+                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_URL,
+                },
+              },
+              {
+                name: t.settingSupabaseAnonKey,
+                desc: t.settingSupabaseAnonKeyDesc,
+                control: {
+                  type: 'text',
+                  key: 'supabaseAnonKey',
+                  placeholder: OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY,
+                },
+              },
+            ],
           },
         ],
       },
@@ -744,6 +796,14 @@ class InnerLevelSettingTab extends PluginSettingTab {
 
   getControlValue(key: string): unknown {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
+    if (key === 'supabaseUrl') {
+      const val = this.plugin.settings.supabaseUrl;
+      return (!val || val === OFFICIAL_INNERLEVEL_SUPABASE_URL) ? '' : val;
+    }
+    if (key === 'supabaseAnonKey') {
+      const val = this.plugin.settings.supabaseAnonKey;
+      return (!val || val === OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY) ? '' : val;
+    }
     return this.plugin.settings[key];
   }
 
@@ -751,7 +811,13 @@ class InnerLevelSettingTab extends PluginSettingTab {
     if (!isSettingKey(key)) throw new Error(`Unknown setting key: ${key}`);
     switch (key) {
       case 'supabaseUrl':
+        if (typeof value !== 'string') throw new TypeError(`Invalid value for ${key}`);
+        this.plugin.settings.supabaseUrl = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_URL;
+        break;
       case 'supabaseAnonKey':
+        if (typeof value !== 'string') throw new TypeError(`Invalid value for ${key}`);
+        this.plugin.settings.supabaseAnonKey = value.trim() || OFFICIAL_INNERLEVEL_SUPABASE_ANON_KEY;
+        break;
       case 'email':
       case 'password':
       case 'dashboardPath':
@@ -762,6 +828,9 @@ class InnerLevelSettingTab extends PluginSettingTab {
       case 'language':
         if (value !== 'auto' && value !== 'en' && value !== 'es') throw new TypeError(`Invalid value for ${key}`);
         this.plugin.settings.language = value;
+        if ('refreshDomState' in this && typeof (this as Record<string, unknown>).refreshDomState === 'function') {
+          ((this as Record<string, unknown>).refreshDomState as () => void)();
+        }
         break;
       case 'syncMode':
         if (value !== 'area' && value !== 'individual') throw new TypeError(`Invalid value for ${key}`);
@@ -779,6 +848,30 @@ class InnerLevelSettingTab extends PluginSettingTab {
         break;
     }
     await this.plugin.saveSettings();
+  }
+
+  private renderPasswordField(setting: Setting, t: TranslationDict): void {
+    let passwordInputEl: HTMLInputElement | null = null;
+    setting.addText(text => {
+      passwordInputEl = text.inputEl;
+      text.inputEl.type = 'password';
+      text.setPlaceholder('••••••••');
+      text.setValue(this.plugin.settings.password || '');
+      text.onChange(async value => {
+        this.plugin.settings.password = value;
+        await this.plugin.saveSettings();
+      });
+    });
+    setting.addExtraButton(btn => {
+      btn.setIcon('eye')
+        .setTooltip(t.settingPasswordToggle)
+        .onClick(() => {
+          if (!passwordInputEl) return;
+          const isPassword = passwordInputEl.type === 'password';
+          passwordInputEl.type = isPassword ? 'text' : 'password';
+          btn.setIcon(isPassword ? 'eye-off' : 'eye');
+        });
+    });
   }
 
   display(): void {
@@ -823,18 +916,10 @@ class InnerLevelSettingTab extends PluginSettingTab {
       });
 
     // Password
-    new Setting(containerEl)
+    const passwordSetting = new Setting(containerEl)
       .setName(t.settingPassword)
-      .setDesc(t.settingPasswordDesc)
-      .addText(text => {
-        text.inputEl.type = 'password';
-        text.setPlaceholder('••••••••');
-        text.setValue(this.plugin.settings.password || '');
-        text.onChange(async value => {
-          this.plugin.settings.password = value;
-          await this.plugin.saveSettings();
-        });
-      });
+      .setDesc(t.settingPasswordDesc);
+    this.renderPasswordField(passwordSetting, t);
 
     // Connection button
     new Setting(containerEl)
