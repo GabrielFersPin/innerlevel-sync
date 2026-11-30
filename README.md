@@ -2,7 +2,7 @@
 
 **InnerLevel Sync** is an Obsidian plugin that seamlessly integrates your Obsidian vault notes and Spaced Repetition System (SRS) with the **InnerLevel** gamified productivity app.
 
-It finds eligible study notes whose review date is today or earlier (including overdue notes) and syncs them to InnerLevel as action cards with estimated durations, energy costs, priority ratings, and deep links back to your vault.
+It syncs eligible SRS notes whose review date is today or earlier, including overdue notes. You can also select any note directly with `innerlevel_sync: true`; the plugin sends it once and resets the property to `false` after success.
 
 ---
 
@@ -12,7 +12,7 @@ It finds eligible study notes whose review date is today or earlier (including o
 - **📚 Batch Multi-Note Scheduling**: Select multiple notes in the Obsidian File Explorer, right-click, and configure review dates, durations, and note types for dozens of study notes all at once.
 - **🌐 Automatic Bilingual Interface (English & Spanish)**: Commands, modals, ribbon menus, settings, and notices automatically match your Obsidian UI language, with a manual override in settings.
 - **🛡️ Resilient Self-Healing Sync**: The plugin checks your remote InnerLevel card inventory before skipping notes. If a card was deleted or missing, it self-heals and re-synchronizes automatically.
-- **📋 Dashboard-Matched Review Queue**: Syncs notes with a review date on or before today, a supported study-note type, and a non-empty `area`, `topic`, or `subject`. Archived and completed notes are excluded. The dashboard's “URGENTE: Temas para HOY” list is date-based; a separate `urgente: true` or high-priority flag is not required.
+- **📋 Flexible Note Selection**: By default, syncs supported SRS notes with a review date on or before today and a non-empty area. Add `innerlevel_sync: true` to any Markdown note to include it in the next sync regardless of review date, type, or area; the plugin resets it to `false` after successful delivery. Set it to `false` to exclude a note from the automatic SRS queue.
 - **💎 Sidebar Ribbon Quick-Action**: Click the InnerLevel peak icon on the Obsidian left sidebar (ribbon) to sync all eligible notes due today or earlier, or right-click to open a context menu with sync, capture, and app actions.
 - **📊 Dual Sync Modes**:
   - **By Area (`area`)**: Groups all eligible due notes for a topic/area into one summary action card. It shows the **total cumulative study time**, lists the notes with their understanding level, and includes `obsidian://open` deep links.
@@ -68,8 +68,17 @@ If you prefer editing or templating frontmatter directly, the plugin supports bo
 | Property Concept | English Keys | Spanish Keys | Example Values |
 | :--- | :--- | :--- | :--- |
 | **Due Date** | `due_date`, `next_review`, `due` | `proxima-revision`, `proxima_revision` | `2026-10-26` (YYYY-MM-DD) |
-| **Synced Note Type** | `note_type`, `type` | `tipo_nota`, `tipo` | `technical` / `tecnica`, `study_note` / `nota_estudio`, `quick_capture` / `captura_rapida` |
-| **Area / Topic** | `area`, `topic`, `subject` | `area`, `topic`, `subject` | One of these fields must be non-empty for a note to enter the sync queue. `cards-deck`, `deck`, and folder fallback can help label an area elsewhere, but do not qualify a note for this review queue. |
+| **Synced Note Type** | `note_type`, `type` | `tipo_nota`, `tipo` | `technical` / `tecnica`, `study_note` / `nota_estudio`, `quick_capture` / `captura_rapida` *(not required when `innerlevel_sync: true`)* |
+| **Area / Topic** | `area`, `topic`, `subject` | `area`, `topic`, `subject` | Required for automatic SRS selection. An explicitly selected note with `innerlevel_sync: true` may omit it and will use `General`. |
+| **Manual Sync Selection** | `innerlevel_sync` | `innerlevel_sync` | `true` to send once on the next sync; resets to `false` after success. `false` excludes from automatic SRS selection. |
+
+For a note you want to send once, add this property to its frontmatter:
+
+```yaml
+innerlevel_sync: true
+```
+
+The next successful sync sends it even if it has no review date, supported SRS type, or area. The plugin then changes the property to `false`.
 | **Review Time** | `review_time`, `duration`, `estimated_time` | `tiempo-repaso`, `tiempo-estimado` | `5m`, `15min`, `30m`, `1h` |
 | **Comprehension** | `understanding_level`, `comprehension` | `nivel-comprension` | `pending` / `pendiente`, `difficult` / `dificil`, `good` / `bien`, `mastered` / `completado` |
 | **Priority** | `priority` | `prioridad` | `high` / `alta`, `medium` / `media`, `low` / `baja` |
@@ -130,7 +139,7 @@ This plugin makes network requests only to necessary, user-configured external e
    - **Trigger**: Executed only when you run a sync command, click **"Test Connection"** in settings, or when **Automatic daily sync** is enabled.
 
 ### Vault Access & File Enumeration
-- **`vault.getMarkdownFiles()` Rationale**: The plugin scans Markdown frontmatter for the review date (`due_date`, `proxima-revision`, etc.), a supported note type (`technical`, `study_note`, or `quick_capture`), and a non-empty `area`, `topic`, or `subject`. Dates on or before today qualify, so overdue reviews are included. Archived and completed notes are excluded.
+- **`vault.getMarkdownFiles()` Rationale**: The plugin scans Markdown frontmatter for SRS eligibility and the optional `innerlevel_sync` override. Automatic SRS selection uses a supported note type, non-empty area, and review date on or before today. A note marked `innerlevel_sync: true` is selected directly; after successful delivery, the plugin resets it to `false`.
 - **File Content Access**: Note text is read locally to extract brief excerpts for action card descriptions and to calculate review duration. Note contents are never uploaded or shared anywhere other than the card title and description sent to your private InnerLevel account.
 - **Atomic Modification**: Frontmatter changes are written using Obsidian's native `app.fileManager.processFrontMatter` API, which safely preserves your existing note content and formatting.
 - **Data Storage**: All plugin settings and authentication tokens are persisted strictly through Obsidian's native plugin storage APIs (`this.loadData()` and `this.saveData()`). No browser `localStorage` or `sessionStorage` APIs are used.

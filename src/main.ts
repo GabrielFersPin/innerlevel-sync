@@ -457,12 +457,16 @@ export default class InnerLevelSyncPlugin extends Plugin {
       const client = await this.ensureSession();
       const today = isoToday();
       const mode = modeOverride || this.settings.syncMode || 'area';
-      const dueNotes = this.app.vault.getMarkdownFiles().filter(file => {
+      const dueNotes: TFile[] = [];
+      const selectedNotes: TFile[] = [];
+      for (const file of this.app.vault.getMarkdownFiles()) {
         const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter || {};
-        return isDue(frontmatter, today, file, this.settings);
-      });
+        const preference = getSyncPreference(frontmatter);
+        if (preference === true) selectedNotes.push(file);
+        else if (preference !== false && isDue(frontmatter, today, file, this.settings)) dueNotes.push(file);
+      }
 
-      if (dueNotes.length === 0) {
+      if (dueNotes.length === 0 && selectedNotes.length === 0) {
         new Notice(this.t.noticeNoDueNotes);
         return true;
       }
@@ -499,6 +503,17 @@ export default class InnerLevelSyncPlugin extends Plugin {
         console.warn('[InnerLevel Sync] Could not check remote cards in Supabase:', checkErr);
       }
 
+      const selectedNotesToSync: { file: TFile; frontmatter: Record<string, unknown>; body: string }[] = [];
+      for (const file of selectedNotes) {
+        const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter || {};
+        const cardId = `obsidian-${stableId(file.path)}-${today}`;
+        if (!force && frontmatter.innerlevel_last_sync === today && existingRemoteCardIds.has(cardId)) {
+          await this.markSynced(file, cardId, today, true);
+          continue;
+        }
+        selectedNotesToSync.push({ file, frontmatter, body: await this.app.vault.read(file) });
+      }
+
       const notesToSync: { file: TFile; frontmatter: Record<string, unknown>; body: string }[] = [];
       for (const file of dueNotes) {
         const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter || {};
@@ -519,10 +534,28 @@ export default class InnerLevelSyncPlugin extends Plugin {
         notesToSync.push({ file, frontmatter, body });
       }
 
-      if (notesToSync.length === 0) {
+      if (notesToSync.length === 0 && selectedNotesToSync.length === 0) {
         new Notice(this.t.noticeNotesAlreadySynced(dueNotes.length));
         return true;
       }
+
+      let selectedSyncedCount = 0;
+      for (const item of selectedNotesToSync) {
+        const card = this.makeCard(
+          `obsidian-${stableId(item.file.path)}-${today}`,
+          item.file.basename,
+          dueDescription(item.file, item.frontmatter, item.body, this.settings),
+          item.frontmatter,
+          ['obsidian', 'frontmatter-selected'],
+          item.file
+        );
+        const { error } = await client.rpc('append_obsidian_card', { p_card: card });
+        if (error) throw error;
+        await this.markSynced(item.file, card.id, today, true);
+        selectedSyncedCount += 1;
+      }
+      if (selectedSyncedCount > 0) new Notice(this.t.noticeSyncSuccessIndividual(selectedSyncedCount));
+      if (notesToSync.length === 0) return true;
 
       let syncedCount = 0;
 
@@ -617,18 +650,22 @@ export default class InnerLevelSyncPlugin extends Plugin {
     return { id, name, description, type: 'action', rarity: 'common', classTypes: ['strategist', 'warrior', 'creator', 'connector', 'sage'], energyCost: timing.energyCost, duration: timing.duration, impact, skillBonus: [], requirements: {}, conditions: {}, tags: [...baseTags, ...(area ? [slug(area)] : [])], createdAt: new Date().toISOString(), forged: true, usageCount: 0, isOnCooldown: false, priority: priorityFor(frontmatter) };
   }
 
-  private async markSynced(file: TFile, cardId: string, today: string): Promise<void> {
+  private async markSynced(file: TFile, cardId: string, today: string, consumeSelection = false): Promise<void> {
     const content = await this.app.vault.read(file);
     if (content.startsWith('---\n')) {
       const end = content.indexOf('\n---', 4);
       if (end >= 0) {
-        const yaml = content.slice(4, end).split('\n').filter(line => !/^innerlevel_(card_id|last_sync):/.test(line));
+        const yaml = content.slice(4, end).split('\n').filter(line =>
+          !/^innerlevel_(card_id|last_sync):/.test(line) && !(consumeSelection && /^innerlevel_sync:/.test(line))
+        );
         yaml.push(`innerlevel_card_id: ${JSON.stringify(cardId)}`, `innerlevel_last_sync: ${today}`);
+        if (consumeSelection) yaml.push('innerlevel_sync: false');
         await this.app.vault.modify(file, `---\n${yaml.join('\n')}${content.slice(end)}`);
         return;
       }
     }
-    await this.app.vault.modify(file, `---\ninnerlevel_card_id: ${JSON.stringify(cardId)}\ninnerlevel_last_sync: ${today}\n---\n${content}`);
+    const selectionMarker = consumeSelection ? 'innerlevel_sync: false\n' : '';
+    await this.app.vault.modify(file, `---\ninnerlevel_card_id: ${JSON.stringify(cardId)}\ninnerlevel_last_sync: ${today}\n${selectionMarker}---\n${content}`);
   }
 
   private reportError(error: unknown): void {
@@ -979,6 +1016,16 @@ function getFMValue(frontmatter: Record<string, unknown>, ...keys: string[]): st
     }
   }
   return '';
+}
+
+function getSyncPreference(frontmatter: Record<string, unknown>): boolean | undefined {
+  const value = frontmatter.innerlevel_sync;
+  if (typeof value === 'boolean') return value;
+  if (typeof value !== 'string') return undefined;
+  const normalized = value.trim().toLowerCase();
+  if (['true', 'yes', 'si', 'sí', '1'].includes(normalized)) return true;
+  if (['false', 'no', '0'].includes(normalized)) return false;
+  return undefined;
 }
 
 function getNoteType(frontmatter: Record<string, unknown>): string {
