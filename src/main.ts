@@ -62,9 +62,9 @@ const DEFAULT_SETTINGS: InnerLevelSettings = {
 
 const DUE_TYPES = new Set([
   // Spanish
-  'tecnica', 'nota_estudio', 'captura_rapida', 'permanente',
+  'tecnica', 'nota_estudio', 'captura_rapida',
   // English
-  'technical', 'study_note', 'quick_capture', 'permanent'
+  'technical', 'study_note', 'quick_capture'
 ]);
 
 export default class InnerLevelSyncPlugin extends Plugin {
@@ -1036,7 +1036,7 @@ function matchesDueType(rawType: string): boolean {
   if (!rawType) return false;
   const normalized = normalizeType(rawType);
   if (DUE_TYPES.has(normalized)) return true;
-  return /^(tecnica|nota_estudio|captura_rapida|permanente|technical|study_note|quick_capture|permanent)$/.test(normalized);
+  return /^(tecnica|nota_estudio|captura_rapida|technical|study_note|quick_capture)$/.test(normalized);
 }
 
 function isDue(
@@ -1055,16 +1055,15 @@ function isDue(
 
   if (isArchived || isCompleted) return false;
 
-  // Sync only notes scheduled for today and explicitly marked urgent/high.
-  // Older overdue notes remain in Obsidian until they are rescheduled.
-  const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes('<%'));
-  if (!hasDueDateToday) return false;
+  // Match the dashboard: include eligible review notes due today or earlier.
+  const hasValidDueDate = Boolean(due && due.slice(0, 10) <= today && !due.includes('<%'));
+  if (!hasValidDueDate) return false;
 
   const hasType = matchesDueType(type);
   if (!hasType) return false;
 
   const explicitArea = getExplicitArea(frontmatter);
-  const hasArea = Boolean(explicitArea || (settings?.folderFallbackAsArea && file?.parent?.name && file.parent.name !== '/'));
+  const hasArea = Boolean(explicitArea);
 
   return hasArea;
 }

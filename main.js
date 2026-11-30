@@ -21368,12 +21368,10 @@ var DUE_TYPES = /* @__PURE__ */ new Set([
   "tecnica",
   "nota_estudio",
   "captura_rapida",
-  "permanente",
   // English
   "technical",
   "study_note",
-  "quick_capture",
-  "permanent"
+  "quick_capture"
 ]);
 var InnerLevelSyncPlugin = class extends import_obsidian3.Plugin {
   constructor() {
@@ -22160,7 +22158,7 @@ function matchesDueType(rawType) {
   if (!rawType) return false;
   const normalized = normalizeType(rawType);
   if (DUE_TYPES.has(normalized)) return true;
-  return /^(tecnica|nota_estudio|captura_rapida|permanente|technical|study_note|quick_capture|permanent)$/.test(normalized);
+  return /^(tecnica|nota_estudio|captura_rapida|technical|study_note|quick_capture)$/.test(normalized);
 }
 function isDue(frontmatter, today, file, settings) {
   const type = getNoteType(frontmatter);
@@ -22170,12 +22168,12 @@ function isDue(frontmatter, today, file, settings) {
   const isArchived = status === "\u{1F389} completado / archivado" || status === "archived" || status === "completed" || status === "archivado";
   const isCompleted = level === "COMPLETADO" || level === "COMPLETED";
   if (isArchived || isCompleted) return false;
-  const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes("<%"));
-  if (!hasDueDateToday) return false;
+  const hasValidDueDate = Boolean(due && due.slice(0, 10) <= today && !due.includes("<%"));
+  if (!hasValidDueDate) return false;
   const hasType = matchesDueType(type);
   if (!hasType) return false;
   const explicitArea = getExplicitArea(frontmatter);
-  const hasArea = Boolean(explicitArea || settings?.folderFallbackAsArea && file?.parent?.name && file.parent.name !== "/");
+  const hasArea = Boolean(explicitArea);
   return hasArea;
 }
 function dueDescription(file, frontmatter, body, settings) {
