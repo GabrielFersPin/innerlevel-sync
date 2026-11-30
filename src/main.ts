@@ -971,6 +971,9 @@ function firstMeaningfulParagraph(body: string): string { return body.split(/\n\
 function getFMValue(frontmatter: Record<string, unknown>, ...keys: string[]): string {
   for (const key of keys) {
     const val = frontmatter[key];
+    if (val instanceof Date && !Number.isNaN(val.getTime())) {
+      return val.toISOString().slice(0, 10);
+    }
     if (typeof val === 'string' || typeof val === 'number') {
       return String(val).trim();
     }
@@ -1055,7 +1058,7 @@ function isDue(
   // Sync only notes scheduled for today and explicitly marked urgent/high.
   // Older overdue notes remain in Obsidian until they are rescheduled.
   const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes('<%'));
-  if (!hasDueDateToday || !isUrgentPriority(getPriority(frontmatter))) return false;
+  if (!hasDueDateToday) return false;
 
   const hasType = matchesDueType(type);
   if (!hasType) return false;
@@ -1096,11 +1099,6 @@ function timingFor(value: string, settings: InnerLevelSettings): { duration: num
   }
 
   return { duration: settings.defaultDuration, energyCost: settings.defaultEnergyCost };
-}
-
-function isUrgentPriority(rawPriority: string): boolean {
-  const priority = normalizeType(rawPriority);
-  return ['urgent', 'urgente', 'high', 'alta', 'alto'].includes(priority);
 }
 
 function priorityFor(frontmatter: Record<string, unknown>): number {

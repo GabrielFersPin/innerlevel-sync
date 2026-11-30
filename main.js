@@ -22112,6 +22112,9 @@ function firstMeaningfulParagraph(body) {
 function getFMValue(frontmatter, ...keys) {
   for (const key of keys) {
     const val = frontmatter[key];
+    if (val instanceof Date && !Number.isNaN(val.getTime())) {
+      return val.toISOString().slice(0, 10);
+    }
     if (typeof val === "string" || typeof val === "number") {
       return String(val).trim();
     }
@@ -22168,7 +22171,7 @@ function isDue(frontmatter, today, file, settings) {
   const isCompleted = level === "COMPLETADO" || level === "COMPLETED";
   if (isArchived || isCompleted) return false;
   const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes("<%"));
-  if (!hasDueDateToday || !isUrgentPriority(getPriority(frontmatter))) return false;
+  if (!hasDueDateToday) return false;
   const hasType = matchesDueType(type);
   if (!hasType) return false;
   const explicitArea = getExplicitArea(frontmatter);
@@ -22198,10 +22201,6 @@ function timingFor(value, settings) {
     return { duration, energyCost };
   }
   return { duration: settings.defaultDuration, energyCost: settings.defaultEnergyCost };
-}
-function isUrgentPriority(rawPriority) {
-  const priority = normalizeType(rawPriority);
-  return ["urgent", "urgente", "high", "alta", "alto"].includes(priority);
 }
 function priorityFor(frontmatter) {
   const priority = getPriority(frontmatter).toLowerCase();
