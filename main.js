@@ -22167,8 +22167,8 @@ function isDue(frontmatter, today, file, settings) {
   const isArchived = status === "\u{1F389} completado / archivado" || status === "archived" || status === "completed" || status === "archivado";
   const isCompleted = level === "COMPLETADO" || level === "COMPLETED";
   if (isArchived || isCompleted) return false;
-  const hasValidDueDate = Boolean(due && due <= today && !due.includes("<%"));
-  if (!hasValidDueDate) return false;
+  const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes("<%"));
+  if (!hasDueDateToday || !isUrgentPriority(getPriority(frontmatter))) return false;
   const hasType = matchesDueType(type);
   if (!hasType) return false;
   const explicitArea = getExplicitArea(frontmatter);
@@ -22198,6 +22198,10 @@ function timingFor(value, settings) {
     return { duration, energyCost };
   }
   return { duration: settings.defaultDuration, energyCost: settings.defaultEnergyCost };
+}
+function isUrgentPriority(rawPriority) {
+  const priority = normalizeType(rawPriority);
+  return ["urgent", "urgente", "high", "alta", "alto"].includes(priority);
 }
 function priorityFor(frontmatter) {
   const priority = getPriority(frontmatter).toLowerCase();

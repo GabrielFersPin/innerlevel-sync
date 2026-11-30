@@ -1052,9 +1052,10 @@ function isDue(
 
   if (isArchived || isCompleted) return false;
 
-  // Must have a valid review date that is not a template placeholder (<% ...)
-  const hasValidDueDate = Boolean(due && due <= today && !due.includes('<%'));
-  if (!hasValidDueDate) return false;
+  // Sync only notes scheduled for today and explicitly marked urgent/high.
+  // Older overdue notes remain in Obsidian until they are rescheduled.
+  const hasDueDateToday = Boolean(due && due.slice(0, 10) === today && !due.includes('<%'));
+  if (!hasDueDateToday || !isUrgentPriority(getPriority(frontmatter))) return false;
 
   const hasType = matchesDueType(type);
   if (!hasType) return false;
@@ -1095,6 +1096,11 @@ function timingFor(value: string, settings: InnerLevelSettings): { duration: num
   }
 
   return { duration: settings.defaultDuration, energyCost: settings.defaultEnergyCost };
+}
+
+function isUrgentPriority(rawPriority: string): boolean {
+  const priority = normalizeType(rawPriority);
+  return ['urgent', 'urgente', 'high', 'alta', 'alto'].includes(priority);
 }
 
 function priorityFor(frontmatter: Record<string, unknown>): number {
