@@ -19,19 +19,16 @@ It syncs eligible SRS notes whose review date is today or earlier, including ove
   - **Individual (`individual`)**: Creates a distinct action card in InnerLevel for every single due note.
 - **⚡ Quick Selection/Note Capture**: Capture the currently selected text or note into InnerLevel instantly as a quick seed action card.
 - **⏰ Automatic Daily Sync**: Option to sync eligible SRS notes due today or earlier once per day when Obsidian opens.
-- **🔄 Atomic Frontmatter Management**: Uses Obsidian's official `app.fileManager.processFrontMatter` API to safely update YAML metadata without corrupting markdown content or comments.
+- **🔄 Safe Frontmatter Updates**: Review scheduling uses Obsidian's `app.fileManager.processFrontMatter` API. Sync markers are written through Obsidian's vault API.
 
 ---
 
 ## ⚙️ Configuration & Setup
 
-1. Install and enable **InnerLevel Sync** in Obsidian Settings (via Community Plugins or BRAT).
-2. Navigate to **Obsidian Settings > InnerLevel Sync**.
-3. Configure your **InnerLevel** connection details:
-   - **Supabase URL**: Your InnerLevel Supabase project URL (`https://<your-project>.supabase.co`).
-   - **Supabase Anon Key**: Your InnerLevel project public anon key.
-   - **Email & Password**: Your existing InnerLevel account credentials.
-4. Click **Test Connection / Probar Conexión** to verify connectivity.
+1. Install and enable **InnerLevel Sync** in Obsidian Settings > Community Plugins.
+2. Open **Obsidian Settings > InnerLevel Sync**.
+3. Enter the email and password for your existing InnerLevel account. The plugin already includes the official InnerLevel connection details; you do not need to create a Supabase project or copy an API key.
+4. Click **Test Connection / Probar Conexión** to sign in and verify the account.
 5. *(Optional)* Customize your preferences:
    - **Plugin Language**: Follow Obsidian (`Auto`), `English`, or `Español`.
    - **Sync Mode**: *By Area / Por Área* (grouped cards) or *Individual*.
@@ -48,7 +45,7 @@ You **do not** need to write or copy-paste YAML manually. You can schedule notes
 - Right-click anywhere inside an open note or in the File Explorer and select **`InnerLevel: Schedule review...`** (or press `Ctrl/Cmd + P` and search for *Schedule review*).
 - Choose your review date using quick buttons (`Today`, `Tomorrow`, `+3 Days`, `+1 Week`, `+2 Weeks`) or a date picker.
 - Select your estimated duration (`5m`, `15m`, `30m`, `45m`, `1h`) and note type.
-- Click **Save & Sync to InnerLevel** to update the note and forge the card immediately.
+- Click **Save & Sync to InnerLevel** to save the review metadata and run the sync. Automatic SRS sync accepts `technical`/`tecnica`, `study_note`/`nota_estudio`, and `quick_capture`/`captura_rapida`. For any other note type, add `innerlevel_sync: true` to the note before syncing it.
 
 ### 2. One-Click Quick Enable for Today
 - Right-click any note and click **`InnerLevel: Enable review for today`**.
@@ -61,43 +58,30 @@ You **do not** need to write or copy-paste YAML manually. You can schedule notes
 
 ---
 
-## 📝 Frontmatter Reference (Bilingual Support)
+## 📝 Select Notes with Frontmatter
 
-If you prefer editing or templating frontmatter directly, the plugin supports both **English** and **Spanish** property names out of the box:
-
-| Property Concept | English Keys | Spanish Keys | Example Values |
-| :--- | :--- | :--- | :--- |
-| **Due Date** | `due_date`, `next_review`, `due` | `proxima-revision`, `proxima_revision` | `2026-10-26` (YYYY-MM-DD) |
-| **Synced Note Type** | `note_type`, `type` | `tipo_nota`, `tipo` | `technical` / `tecnica`, `study_note` / `nota_estudio`, `quick_capture` / `captura_rapida` *(not required when `innerlevel_sync: true`)* |
-| **Area / Topic** | `area`, `topic`, `subject` | `area`, `topic`, `subject` | Required for automatic SRS selection. An explicitly selected note with `innerlevel_sync: true` may omit it and will use `General`. |
-| **Manual Sync Selection** | `innerlevel_sync` | `innerlevel_sync` | `true` to send once on the next sync; resets to `false` after success. `false` excludes from automatic SRS selection. |
-
-For a note you want to send once, add this property to its frontmatter:
+You do not need a `Dashboard_General.md` or a Dataview query. To send any note once, add this property inside its YAML frontmatter:
 
 ```yaml
+---
 innerlevel_sync: true
-```
-
-The next successful sync sends it even if it has no review date, supported SRS type, or area. The plugin then changes the property to `false`.
-| **Review Time** | `review_time`, `duration`, `estimated_time` | `tiempo-repaso`, `tiempo-estimado` | `5m`, `15min`, `30m`, `1h` |
-| **Comprehension** | `understanding_level`, `comprehension` | `nivel-comprension` | `pending` / `pendiente`, `difficult` / `dificil`, `good` / `bien`, `mastered` / `completado` |
-| **Priority** | `priority` | `prioridad` | `high` / `alta`, `medium` / `media`, `low` / `baja` |
-| **Status** | `status`, `state` | `status`, `estado` | `active`, `archived` / `🎉 completado / archivado` |
-
-### Sample English Frontmatter
-
-```yaml
----
-note_type: technical
-area: Cloud Infrastructure
-due_date: 2026-10-26
-review_time: 15m
-understanding_level: pending
-priority: high
 ---
 ```
 
-### Sample Spanish Frontmatter
+Then run **InnerLevel: Sync today's due notes** from Obsidian's Command Palette (`Ctrl/Cmd + P`) or click the plugin's ribbon icon. The plugin sends the selected note regardless of review date, note type, or area, and changes `innerlevel_sync` to `false` after successful delivery. If the sync fails, it leaves the property enabled so you can retry. Set `innerlevel_sync: false` to keep a note out of the automatic SRS queue.
+
+If `innerlevel_sync` is not set, automatic SRS selection uses these fields:
+
+| Property | Accepted keys | Requirement |
+| :--- | :--- | :--- |
+| **Review date** | `due_date`, `next_review`, `due`, `proxima-revision`, `proxima_revision`, `proxima_review` | A valid date on or before today. Overdue reviews are included. |
+| **Note type** | `note_type`, `tipo_nota`, `type`, `tipo` | `technical` / `tecnica`, `study_note` / `nota_estudio`, or `quick_capture` / `captura_rapida`. |
+| **Area** | `area`, `topic`, `subject` | Must contain a value. `cards-deck`, `deck`, or folder names do not qualify a note by themselves. |
+| **Status / comprehension** | `status`, `state`, `estado`; `understanding_level`, `comprehension`, `nivel-comprension` | Archived or completed notes are excluded. |
+
+Optional card details include `review_time` / `tiempo-repaso`, `duration`, `estimated_time` / `tiempo-estimado`, `understanding_level` / `nivel-comprension`, and `priority` / `prioridad`.
+
+### Automatic SRS example
 
 ```yaml
 ---
@@ -107,6 +91,14 @@ proxima-revision: 2026-10-26
 tiempo-repaso: 15m
 nivel-comprension: pendiente
 prioridad: alta
+---
+```
+
+### One-time manual selection example
+
+```yaml
+---
+innerlevel_sync: true
 ---
 ```
 
