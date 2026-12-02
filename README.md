@@ -132,7 +132,7 @@ This plugin makes network requests only to necessary, user-configured external e
 
 ### Vault Access & File Enumeration
 - **`vault.getMarkdownFiles()` Rationale**: The plugin scans Markdown frontmatter for SRS eligibility and the optional `innerlevel_sync` override. Automatic SRS selection uses a supported note type, non-empty area, and review date on or before today. A note marked `innerlevel_sync: true` is selected directly; after successful delivery, the plugin resets it to `false`.
-- **File Content Access**: Note text is read locally to extract brief excerpts for action card descriptions and to calculate review duration. Note contents are never uploaded or shared anywhere other than the card title and description sent to your private InnerLevel account.
+- **File Content Access**: Note text is read locally to extract brief excerpts for action card descriptions and to calculate review duration. Due-note sync includes the first meaningful paragraph (up to 500 characters) in the card description. Manual capture sends selected text when present, otherwise the first meaningful paragraph. The card title, selected study metadata, and an Obsidian link containing the vault name and file path are also sent to the user's InnerLevel account. Full note files and attachments are not uploaded automatically.
 - **Atomic Modification**: Frontmatter changes are written using Obsidian's native `app.fileManager.processFrontMatter` API, which safely preserves your existing note content and formatting.
 - **Data Storage**: All plugin settings and authentication tokens are persisted strictly through Obsidian's native plugin storage APIs (`this.loadData()` and `this.saveData()`). No browser `localStorage` or `sessionStorage` APIs are used.
 
